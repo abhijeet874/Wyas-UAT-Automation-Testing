@@ -1,0 +1,270 @@
+package pages.recording;
+
+import io.appium.java_client.AppiumBy;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
+import pages.BasePage;
+import utils.Log;
+
+import java.time.Duration;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Phone-microphone recordings and the "All Recordings" list on Home.
+ * Record: bottom `Recording` tab → `Start New Recording` → "New Recording" screen (timer, and three unlabeled
+ * buttons under "Recording": pause, stop, notes) → stop → "Importing n%" → back on Home with the new card.
+ * Delete: long-press a card → "1 file selected" → `Delete` → pop-up "Delete Recording?" → `Delete`.
+ * Nothing here is fixed: counts are read from the screen and the new card is found by comparing before/after.
+ */
+public class RecordingPage extends BasePage {
+
+    private static final By RECORDING_TAB = desc("Recording");
+    private static final By START_NEW_RECORDING = desc("Start New Recording");
+    private static final By OVERLAY_NOT_NOW = desc("Not now"); // "Allow OneVerse to show over other apps?"
+    private static final By NEW_RECORDING_TITLE = text("New Recording");
+    // UiSelector regexes are passed through as-is: write \\d in Java for \d (no extra escaping)
+    private static final By TIMER = AppiumBy.androidUIAutomator("new UiSelector().textMatches(\"^\\d+(m \\d+)?s$|^\\d+:\\d+$\")");
+    // The three round buttons follow the red "Recording" label: 1 pause/resume, 2 stop, 3 notes
+    private static final String CONTROL = "//android.widget.TextView[@text='Recording' or @text='Paused']"
+            + "/following-sibling::android.view.ViewGroup[@clickable='true'][%d]";
+    private static final By IMPORTING = textStartsWith("Importing");
+    private static final By HOME_TAB = desc("Home");
+    // Recording cards on Home: "13 Oct 26  5:01 PM, 41 sec, 5:01 PM" / "…, 02:57 min, …"
+    private static final By RECORDING_CARD = AppiumBy.androidUIAutomator(
+            "new UiSelector().clickable(true).descriptionMatches(\".*, [0-9:]+ (sec|min), .*\")");
+    private static final By PENDING_GENERATION_CARD = descStartsWith("Pending Generation, ");
+    private static final By FILE_SELECTED = textMatches("\\d+ files? selected");
+    private static final By DELETE_DIALOG = text("Delete Recording?");
+    private static final By DIALOG_DELETE = AppiumBy.xpath("(//android.view.ViewGroup[@content-desc='Delete'])[last()]");
+    private static final By DIALOG_CANCEL = desc("Cancel");
+
+    // ---- Home list ----
+
+    /** Bottom Home tab, then pull to refresh so the list is current. */
+    public void goHomeAndRefresh() {
+        tap(HOME_TAB);
+        waitForVisible(PENDING_GENERATION_CARD);
+        pullToRefresh();
+    }
+
+    /** Labels of all recording cards currently on Home (top of the list only; enough for new ones). */
+    public Set<String> recordingLabels() {
+        waitForVisible(HOME_TAB);
+        Set<String> labels = new java.util.LinkedHashSet<>();
+        for (WebElement card : driver.findElements(RECORDING_CARD)) {
+            labels.add(card.getAttribute("content-desc"));
+        }
+        return labels;
+    }
+
+    /** The number on the "Pending Generation" card, e.g. 2 for "Pending Generation, 02, Recordings, View >". */
+    public int pendingGenerationCount() {
+        String label = waitForVisible(PENDING_GENERATION_CARD).getAttribute("content-desc");
+        Matcher m = Pattern.compile("Pending Generation, (\\d+),").matcher(label);
+        if (!m.find()) {
+            throw new IllegalStateException("Could not read the Pending Generation count from: " + label);
+        }
+        return Integer.parseInt(m.group(1));
+    }
+
+    /**
+     * Waits until a card appears that was not in {@code before}, and returns its label.
+     * Seen on 2026-10-13: sometimes the Home list does not refresh after an import until the app is reopened
+     * (possible app bug). After 30 s the app is reopened once and this is logged as a WARNING.
+     */
+    public String waitForNewRecording(Set<String> before, int seconds) {
+        long start = System.currentTimeMillis();
+        long end = start + seconds * 1000L;
+        boolean pulled = false;
+        boolean reopened = false;
+        while (System.currentTimeMillis() < end) {
+            for (String label : recordingLabels()) {
+                if (!before.contains(label)) {
+                    Log.info("New recording in the list: " + label);
+                    return label;
+                }
+            }
+            long waited = System.currentTimeMillis() - start;
+            if (!pulled && waited > 20_000) {
+                pulled = true;
+                listRefreshProblem = "WARNING (possible app bug): the new recording did not show in All Recordings "
+                        + "for 20 s after import; needed a pull-to-refresh";
+                Log.info(listRefreshProblem);
+                pullToRefresh();
+            } else if (!reopened && waited > 45_000) {
+                reopened = true;
+                listRefreshProblem = "WARNING (possible app bug): the new recording did not show in All Recordings "
+                        + "even after pull-to-refresh; it needed the app to be reopened";
+                Log.info(listRefreshProblem);
+                String app = utils.Config.get("appPackage");
+                driver.terminateApp(app);
+                driver.activateApp(app);
+                dismissTipIfShown();
+            }
+            pause(2);
+        }
+        throw new IllegalStateException("No new recording appeared in All Recordings within " + seconds
+                + " s, even after reopening the app. On screen: " + describeScreen());
+    }
+
+    /** Pull-to-refresh on the Home list (swipe down from the top of the list). */
+    public void pullToRefresh() {
+        org.openqa.selenium.Dimension size = driver.manage().window().getSize();
+        driver.executeScript("mobile: swipeGesture", Map.of(
+                "left", size.width / 10, "top", size.height / 3, "width", size.width * 8 / 10,
+                "height", size.height / 2, "direction", "down", "percent", 0.9));
+        pause(3);
+    }
+
+    /** Set when the list needed a reopen to show a new recording (reported in the scenario). */
+    public String listRefreshProblem;
+
+    public boolean isRecordingListed(String label) {
+        return recordingLabels().contains(label);
+    }
+
+    // ---- Recording with the phone microphone ----
+
+    public void openNewRecording() {
+        dismissTipIfShown();
+        Log.info("Opening Recording tab → Start New Recording");
+        tap(RECORDING_TAB);
+        tap(START_NEW_RECORDING);
+        if (appears(OVERLAY_NOT_NOW, 4)) {
+            Log.info("Skipping the 'show over other apps' prompt");
+            tap(OVERLAY_NOT_NOW);
+        }
+        if (!appears(NEW_RECORDING_TITLE, 10)) {
+            throw new IllegalStateException("The New Recording screen did not open. On screen: " + describeScreen());
+        }
+    }
+
+    /** Seconds shown on the recording timer ("41s" → 41, "1m 5s" → 65, "01:05" → 65). */
+    public int timerSeconds() {
+        String value = waitForVisible(TIMER).getText();
+        Matcher m = Pattern.compile("^(?:(\\d+)m )?(\\d+)s$").matcher(value);
+        if (m.find()) {
+            return (m.group(1) == null ? 0 : Integer.parseInt(m.group(1)) * 60) + Integer.parseInt(m.group(2));
+        }
+        String[] parts = value.split(":");
+        return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
+    }
+
+    public void keepRecording(int seconds) {
+        Log.info("Recording for " + seconds + " s");
+        pause(seconds);
+    }
+
+    public void tapPauseOrResume() {
+        tap(AppiumBy.xpath(String.format(CONTROL, 1)));
+    }
+
+    /** Stops the recording and waits until the app has imported it and is back on Home. */
+    public void stopAndWaitForImport() {
+        Log.info("Stopping the recording");
+        tap(AppiumBy.xpath(String.format(CONTROL, 2)));
+        appears(IMPORTING, 10);
+        long end = System.currentTimeMillis() + 120_000;
+        while (System.currentTimeMillis() < end && !isVisible(HOME_TAB)) {
+            for (WebElement progress : driver.findElements(IMPORTING)) {
+                Log.info(progress.getText());
+            }
+            pause(4);
+        }
+        if (!isVisible(HOME_TAB)) {
+            throw new IllegalStateException("The recording was not imported within 2 minutes. On screen: "
+                    + describeScreen());
+        }
+    }
+
+    // ---- Deleting ----
+
+    /** Long-press the card → Delete → the "Delete Recording?" pop-up opens. */
+    public void startDelete(String label) {
+        WebElement card = waitForVisible(AppiumBy.accessibilityId(label));
+        driver.executeScript("mobile: longClickGesture",
+                Map.of("elementId", ((org.openqa.selenium.remote.RemoteWebElement) card).getId(), "duration", 1200));
+        waitForVisible(FILE_SELECTED);
+        tap(desc("Delete"));
+        if (!appears(DELETE_DIALOG, 8)) {
+            throw new IllegalStateException("The 'Delete Recording?' pop-up did not open. On screen: " + describeScreen());
+        }
+    }
+
+    public void confirmDelete() {
+        Log.info("Confirming delete (from cloud)");
+        tap(DIALOG_DELETE);
+        disappears(DELETE_DIALOG, 10);
+    }
+
+    public void cancelDelete() {
+        tap(DIALOG_CANCEL);
+        disappears(DELETE_DIALOG, 10);
+        // leave selection mode
+        if (isVisible(FILE_SELECTED)) {
+            driver.navigate().back();
+        }
+    }
+
+    /** Deletes the recording if it is still listed (used by clean-up). */
+    public void deleteIfListed(String label) {
+        // Cards load a moment after Home appears, so wait for this one before deciding it is gone
+        if (appears(AppiumBy.accessibilityId(label), 15)) {
+            Log.info("Clean-up: deleting recording " + label);
+            startDelete(label);
+            confirmDelete();
+        } else {
+            Log.info("Clean-up: recording " + label + " is not in the list (already deleted)");
+        }
+    }
+
+    /**
+     * Clean-up helper: deletes every Home card whose label contains {@code namePart}
+     * (a test file name, or the AI title a recording got after its summary). "Contains", because after a move
+     * the label starts with the folder name ("Auto Folder, oneverse_…, 29 sec, …").
+     */
+    public void deleteAllStartingWith(String namePart) {
+        // Safety: a blank or very short pattern would match the account's real recordings
+        if (namePart == null || namePart.replace(",", "").trim().length() < 8) {
+            Log.info("Clean-up: refusing to delete by the too-short pattern '" + namePart + "'");
+            return;
+        }
+        By cards = AppiumBy.xpath("//android.view.ViewGroup[contains(@content-desc,'" + namePart + "') "
+                + "and (contains(@content-desc,' sec,') or contains(@content-desc,' min,'))]");
+        appears(cards, 15);
+        for (int i = 0; i < 5 && isVisible(cards); i++) {
+            String label = driver.findElement(cards).getAttribute("content-desc");
+            Log.info("Clean-up: deleting recording " + label);
+            startDelete(label);
+            confirmDelete();
+            appears(HOME_TAB, 10);
+            pause(2);
+        }
+    }
+
+    public boolean waitUntilGone(String label, int seconds) {
+        long end = System.currentTimeMillis() + seconds * 1000L;
+        while (System.currentTimeMillis() < end) {
+            if (!isRecordingListed(label)) {
+                return true;
+            }
+            pause(2);
+        }
+        return false;
+    }
+
+    private static By textMatches(String regex) {
+        return AppiumBy.androidUIAutomator("new UiSelector().textMatches(\"" + regex + "\")");
+    }
+
+    private static void pause(int seconds) {
+        try {
+            Thread.sleep(Duration.ofSeconds(seconds).toMillis());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
