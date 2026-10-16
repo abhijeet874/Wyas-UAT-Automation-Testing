@@ -55,6 +55,13 @@ public final class DriverManager {
             options.setPlatformVersion(platformVersion);
         }
 
+        // Lock-screen PIN (credentials.properties): Appium unlocks the phone with it at session start and on unlockDevice()
+        String pin = Config.get("phonePin");
+        if (!pin.isEmpty()) {
+            options.setCapability("appium:unlockType", "pin");
+            options.setCapability("appium:unlockKey", pin);
+        }
+
         String udid = Config.get("udid");
         if (!udid.isEmpty()) {
             options.setUdid(udid);

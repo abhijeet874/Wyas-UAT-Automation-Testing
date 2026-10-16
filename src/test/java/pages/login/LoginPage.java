@@ -161,6 +161,63 @@ public class LoginPage extends BasePage {
     }
 
     /**
+     * From wherever the app is, ends on the Welcome screen ("Get Started"), logging out first if needed.
+     * Sign-in options, the email form and the other logged-out screens go back towards it.
+     */
+    public LoginPage openWelcomeScreen() {
+        for (int step = 0; step < 8; step++) {
+            if (!isAppInFront()) {
+                bringAppToFront();
+            }
+            By screen;
+            try {
+                screen = waitForFirstOf(20, GET_STARTED, HOME_TAB, MY_PROFILE, ONBOARDING, DEVICE_SETUP,
+                        CONNECT_WITH_GOOGLE, LOG_IN_BUTTON, SEND_OTP, SIGN_UP_FORM, OTP_SCREEN);
+            } catch (TimeoutException e) {
+                throw new IllegalStateException("Could not recognise the screen while going to the Welcome screen."
+                        + " On screen: " + describeScreen());
+            }
+            if (screen == GET_STARTED) {
+                Log.info("On the Welcome screen");
+                return this;
+            } else if (screen == HOME_TAB || screen == MY_PROFILE) {
+                Log.info("Logged in, logging out");
+                logOut();
+            } else if (screen == ONBOARDING || screen == DEVICE_SETUP) {
+                Log.info("Unfinished onboarding, tapping Skip");
+                tap(SKIP);
+            } else {
+                driver.navigate().back();
+            }
+        }
+        throw new IllegalStateException("Could not reach the Welcome screen. On screen: " + describeScreen());
+    }
+
+    public void tapGetStarted() {
+        tap(GET_STARTED);
+        waitForVisible(CONNECT_WITH_GOOGLE);
+    }
+
+    public void tapContinueWithEmail() {
+        tap(CONTINUE_WITH_EMAIL);
+        waitForVisible(LOG_IN_BUTTON);
+    }
+
+    /** True when the sign-in options screen shows this option (e.g. "Connect with Google"). */
+    public boolean isSignInOptionShown(String option) {
+        return appears(desc(option), 10);
+    }
+
+    public boolean isSignInOptionsScreenShown() {
+        return appears(CONNECT_WITH_GOOGLE, 10) && !isVisible(LOG_IN_BUTTON);
+    }
+
+    /** Android Back from the email form. */
+    public void goBack() {
+        driver.navigate().back();
+    }
+
+    /**
      * Home avatar → My Profile → Log Out (no confirmation pop-up).
      * Right after launch Home can be visible before it accepts taps, so the avatar tap is retried once.
      * A brand-new account shows first-visit tips on Home; they are closed first.
@@ -171,7 +228,19 @@ public class LoginPage extends BasePage {
             openProfile();
         }
         tap(LOG_OUT);
-        waitForVisible(GET_STARTED);
+        // A brand-new account shows a tour card on My Profile that can swallow the tap: skip it and tap again,
+        // as a plain tap on the button's centre
+        for (int attempt = 0; attempt < 2 && !appears(GET_STARTED, 6); attempt++) {
+            dismissTipIfShown();
+            if (isVisible(LOG_OUT)) {
+                org.openqa.selenium.Rectangle r = driver.findElement(LOG_OUT).getRect();
+                driver.executeScript("mobile: clickGesture",
+                        java.util.Map.of("x", r.x + r.width / 2, "y", r.y + r.height / 2));
+            }
+        }
+        if (!appears(GET_STARTED, 10)) {
+            throw new IllegalStateException("Log Out did not reach the Welcome screen. On screen: " + describeScreen());
+        }
     }
 
     /**

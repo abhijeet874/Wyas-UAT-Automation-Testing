@@ -29,7 +29,7 @@ ifneq ($(strip $(UDID)),)
 MVN_ARGS += -Dudid=$(UDID)
 endif
 
-.PHONY: help devices appium check-appium check-phone test regression smoke login create-account recording import-file summary folders auto-summary device failures case list-cases \
+.PHONY: help devices appium appium-stop check-appium check-phone test regression smoke login login-flows create-account recording import-file summary folders auto-summary device signup-links home-dashboard home-filter pending-generation recording-details recording-share recording-player recording-notes recording-long import-file-rules folder-rules folder-moves device-storage device-connection summary-custom speaker-diarization ask-one-recording search-recordings search-filters ask-one-chat ask-one-history delete-account-request diarization-setting app-tour failures case list-cases \
         allure-report allure-report-build clean
 
 help: ## Show this list
@@ -40,11 +40,21 @@ help: ## Show this list
 devices: ## List phones connected over USB
 	@adb devices -l
 
-appium: ## Start the Appium server (keep this terminal open)
+appium: ## Start the Appium server in this terminal (optional: every run starts it by itself)
 	appium
 
+# Starts Appium in the background if it is not running yet (log: appium.log), so a run needs only the phone.
 check-appium:
-	@curl -sf $(APPIUM_URL)/status > /dev/null || { echo "Appium is not running. Start it in another terminal with: make appium"; exit 1; }
+	@if ! curl -sf $(APPIUM_URL)/status > /dev/null; then \
+		echo "Appium is not running: starting it in the background (log: appium.log)"; \
+		nohup appium > appium.log 2>&1 & \
+		for i in $$(seq 1 30); do curl -sf $(APPIUM_URL)/status > /dev/null && break; sleep 1; done; \
+		curl -sf $(APPIUM_URL)/status > /dev/null || { echo "Appium did not start; see appium.log"; exit 1; }; \
+		echo "Appium is ready"; \
+	fi
+
+appium-stop: ## Stop an Appium server started in the background
+	@pkill -f "node.*appium" && echo "Appium stopped" || echo "Appium was not running"
 
 check-phone:
 	@adb devices | grep -qw 'device$$' || { echo "No phone found. Plug it in over USB, unlock it, and allow USB debugging. Check with: make devices"; exit 1; }
@@ -57,6 +67,7 @@ test: check-phone check-appium ## Run scenarios (optional: TAGS="@smoke" NAME=".
 regression: ## Full suite: every module listed below, in one run
 	@$(MAKE) test UDID="$(UDID)" MODULES=" \
 		login \
+		login-flows \
 		create-account \
 		recording \
 		import-file \
@@ -64,6 +75,30 @@ regression: ## Full suite: every module listed below, in one run
 		folders \
 		auto-summary \
 		device \
+		signup-links \
+		home-dashboard \
+		home-filter \
+		pending-generation \
+		recording-details \
+		recording-share \
+		recording-player \
+		recording-notes \
+		recording-long \
+		import-file-rules \
+		folder-rules \
+		folder-moves \
+		device-storage \
+		device-connection \
+		summary-custom \
+		speaker-diarization \
+		ask-one-recording \
+		search-recordings \
+		search-filters \
+		ask-one-chat \
+		ask-one-history \
+		delete-account-request \
+		diarization-setting \
+		app-tour \
 	"
 
 smoke: ## Quick check: log in with the test account and reach Home (1 scenario)
@@ -71,6 +106,9 @@ smoke: ## Quick check: log in with the test account and reach Home (1 scenario)
 
 login: ## Login module: valid/invalid login, Log In button state, show password, Forgot Password (10 scenarios)
 	@$(MAKE) test TAGS="@login" UDID="$(UDID)"
+
+login-flows: ## Login flows module: welcome/sign-in screens, log out, stay logged in, Forgot Password (7 scenarios)
+	@$(MAKE) test TAGS="@login-flows" UDID="$(UDID)"
 
 create-account: ## Create Account module: sign-up with emailed OTP (mail.tm), form errors, Sign Up button state (7 scenarios)
 	@$(MAKE) test TAGS="@create-account" UDID="$(UDID)"
@@ -92,6 +130,78 @@ auto-summary: ## Auto Generate Summary setting: off → upload waits, on → upl
 
 device: ## Device module: forget the Bluetooth device and pair it again by serial (1 scenario)
 	@$(MAKE) test TAGS="@device" UDID="$(UDID)"
+
+signup-links: ## Sign-up links: Terms and Conditions, Privacy Policy open in a browser (2 scenarios)
+	@$(MAKE) test TAGS="@signup-links" UDID="$(UDID)"
+
+home-dashboard: ## Home dashboard: device name + battery, Pending Import/Generation counts match their lists (3 scenarios, needs the device)
+	@$(MAKE) test TAGS="@home-dashboard" UDID="$(UDID)"
+
+home-filter: ## Home filter: date range From/To, filter to today, Clear (3 scenarios)
+	@$(MAKE) test TAGS="@home-filter" UDID="$(UDID)"
+
+pending-generation: ## Pending Generation: Tap to Generate, Generate All of whatever waits (2 scenarios, AI tokens; skips above generateAllMaxWaiting)
+	@$(MAKE) test TAGS="@pending-generation" UDID="$(UDID)"
+
+recording-details: ## Recording details: date/length/source, menu, No Transcript Yet, rename, delete, delete from device (6 scenarios, needs the device)
+	@$(MAKE) test TAGS="@recording-details" UDID="$(UDID)"
+
+recording-share: ## Recording share: audio, link, transcript as PDF (2 scenarios, AI tokens once)
+	@$(MAKE) test TAGS="@recording-share" UDID="$(UDID)"
+
+recording-player: ## Recording player: play, pause, seek (3 scenarios)
+	@$(MAKE) test TAGS="@recording-player" UDID="$(UDID)"
+
+recording-notes: ## Recording notes: note while recording, Notes tab (2 scenarios)
+	@$(MAKE) test TAGS="@recording-notes" UDID="$(UDID)"
+
+recording-long: ## Recording long: 30 s recording, screen off (locks the phone 20 s), background (3 scenarios)
+	@$(MAKE) test TAGS="@recording-long" UDID="$(UDID)"
+
+import-file-rules: ## Import File rules: .txt greyed out, fake .m4a fails, same file twice (3 scenarios)
+	@$(MAKE) test TAGS="@import-file-rules" UDID="$(UDID)"
+
+folder-rules: ## Folder rules: No Folders Yet (skips if the account has folders), count updates, duplicate / empty name refused (4 scenarios)
+	@$(MAKE) test TAGS="@folder-rules" UDID="$(UDID)"
+
+folder-moves: ## Folder moves: folder to folder, Move to Home, search inside a folder, folder colour (4 scenarios)
+	@$(MAKE) test TAGS="@folder-moves" UDID="$(UDID)"
+
+device-storage: ## Device storage: serial number, files list, app recording on the device, delete a file (4 scenarios, needs the device; skips without)
+	@$(MAKE) test TAGS="@device-storage" UDID="$(UDID)"
+
+device-connection: ## Device connection: disconnect + reconnect, Hide Device on/off (2 scenarios, needs the device; skips without)
+	@$(MAKE) test TAGS="@device-connection" UDID="$(UDID)"
+
+summary-custom: ## Custom summaries: Custom Generate prompt, Hindi (2 ways), several summaries, Try Again (5 scenarios, ~9 AI generations)
+	@$(MAKE) test TAGS="@summary-custom" UDID="$(UDID)"
+
+speaker-diarization: ## Speaker Diarization: transcript split by speaker, setting restored after (1 scenario, 1 AI generation)
+	@$(MAKE) test TAGS="@speaker-diarization" UDID="$(UDID)"
+
+ask-one-recording: ## Ask One about a recording: answer comes from the test audio (1 scenario, 2 AI uses)
+	@$(MAKE) test TAGS="@ask-one-recording" UDID="$(UDID)"
+
+search-recordings: ## Search by name: find the test recording, "No Recordings Found", clear with ✕ (3 scenarios)
+	@$(MAKE) test TAGS="@search-recordings" UDID="$(UDID)"
+
+search-filters: ## Search filters: Transcriptions, Summaries, Folders (3 scenarios, 2 AI generations)
+	@$(MAKE) test TAGS="@search-filters" UDID="$(UDID)"
+
+ask-one-chat: ## Ask One: question and answer, Send disabled when empty (2 scenarios, 1 AI answer)
+	@$(MAKE) test TAGS="@ask-one-chat" UDID="$(UDID)"
+
+ask-one-history: ## Ask One Chat History: opens, New Chat, Archived, close (4 scenarios, 2 AI answers)
+	@$(MAKE) test TAGS="@ask-one-history" UDID="$(UDID)"
+
+delete-account-request: ## Profile: Delete account request on a NEW temporary account, email arrives, link never opened (1 scenario)
+	@$(MAKE) test TAGS="@delete-account-request" UDID="$(UDID)"
+
+diarization-setting: ## Settings: Speaker Diarization on/off kept after relaunch, restored after (1 scenario)
+	@$(MAKE) test TAGS="@diarization-setting" UDID="$(UDID)"
+
+app-tour: ## General: Home app tour Continue to Finish, and Skip, each on a NEW temporary account (2 scenarios)
+	@$(MAKE) test TAGS="@app-tour" UDID="$(UDID)"
 
 case: ## Run scenarios whose name contains NAME, e.g. make case NAME="Wrong password"
 	@test -n "$(NAME)" || { echo 'Give a scenario name, e.g. make case NAME="Wrong password" (see: make list-cases)'; exit 1; }

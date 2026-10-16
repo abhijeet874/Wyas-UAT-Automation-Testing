@@ -87,6 +87,40 @@ public class TempMail {
                 + address + " within " + timeoutSeconds + " s");
     }
 
+    /** A received mail: sender, subject, plain text and HTML (mail.tm gives the HTML as a list of parts). */
+    public record Mail(String from, String subject, String text, String html) { }
+
+    /** Waits for a mail whose subject contains the given text (any case) and returns it. Fails after the timeout. */
+    public Mail waitForMail(String subjectContains, int timeoutSeconds) {
+        Log.info("Waiting for a mail '" + subjectContains + "' at " + address + " (up to " + timeoutSeconds + " s)");
+        long start = System.currentTimeMillis();
+        long end = start + timeoutSeconds * 1000L;
+        long nextNote = start + 15_000;
+        while (System.currentTimeMillis() < end) {
+            for (Map<String, Object> message : members(call("GET", "/messages", null, token))) {
+                String subject = String.valueOf(message.get("subject"));
+                if (subject.toLowerCase().contains(subjectContains.toLowerCase())) {
+                    Map<String, Object> full = call("GET", "/messages/" + message.get("id"), null, token);
+                    Object from = full.get("from");
+                    String sender = from instanceof Map<?, ?> f ? String.valueOf(f.get("address")) : String.valueOf(from);
+                    Log.info("Mail arrived after " + (System.currentTimeMillis() - start) / 1000 + " s: '" + subject
+                            + "' from " + sender);
+                    Object html = full.get("html");
+                    String htmlText = html instanceof java.util.List<?> parts
+                            ? String.join("\n", parts.stream().map(String::valueOf).toList()) : String.valueOf(html);
+                    return new Mail(sender, subject, String.valueOf(full.get("text")), htmlText);
+                }
+            }
+            if (System.currentTimeMillis() > nextNote) {
+                Log.info("Still waiting for the mail (" + (System.currentTimeMillis() - start) / 1000 + " s)");
+                nextNote += 15_000;
+            }
+            pause(3);
+        }
+        throw new IllegalStateException("No mail with subject containing '" + subjectContains + "' reached "
+                + address + " within " + timeoutSeconds + " s");
+    }
+
     // ---- HTTP helpers ----
 
     private Map<String, Object> call(String method, String path, String body, String bearer) {

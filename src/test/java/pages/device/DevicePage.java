@@ -57,6 +57,27 @@ public class DevicePage extends BasePage {
         return new Device(m.group(1), m.group(2));
     }
 
+    /** Full label of the connected device's card, e.g. "Hjj, M15085271, Connected via Bluetooth, 100%, ● Active". */
+    public String connectedCardLabel() {
+        connectedDevice();
+        return driver.findElement(CONNECTED_CARD).getAttribute("content-desc");
+    }
+
+    /** My Devices → connected device → Storage (Manage) → "Device Storage" list of files on the device. */
+    public void openDeviceStorage() {
+        openMyDevices();
+        tap(CONNECTED_CARD);
+        tap(AppiumBy.xpath("//android.view.ViewGroup[contains(@content-desc,'Storage')]"));
+        if (!appears(text("Device Storage"), 15)) {
+            throw new IllegalStateException("Device Storage did not open. On screen: " + describeScreen());
+        }
+    }
+
+    /** True when Device Storage lists this file (e.g. "2026-10-15 16:09:49.mp3"); waits for the list to load. */
+    public boolean deviceStorageHas(String fileName) {
+        return appears(AppiumBy.xpath("//android.view.ViewGroup[starts-with(@content-desc,'" + fileName + "')]"), 15);
+    }
+
     public boolean isConnected() {
         return appears(CONNECTED_CARD, 10);
     }

@@ -24,6 +24,8 @@ public final class ScenarioData {
     public int pendingGenerationBefore = -1;
     /** Starts of card labels to delete at the end (file names, and AI titles after a summary). */
     public final List<String> recordingsToDelete = new ArrayList<>();
+    /** True once the scenario itself removed its recording's file from the device (clean-up then deletes from the cloud only). */
+    public boolean deviceFileGone;
     /** Test audio files copied to the phone (removed at the end). */
     public final List<String> filesOnPhone = new ArrayList<>();
 

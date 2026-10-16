@@ -75,7 +75,10 @@ public class ImportFileSteps {
     }
 
     /** Deletes what the scenario imported and removes the copied files. Runs before Hooks.stopApp. */
-    @After(value = "@import-file or @summary or @folders or @auto-summary", order = 20000)
+    @After(value = "@import-file or @summary or @folders or @auto-summary or @home-filter or @pending-generation "
+            + "or @recording-details or @recording-share or @recording-player or @recording-notes or @recording-long "
+            + "or @import-file-rules or @folder-moves or @summary-custom or @speaker-diarization or @ask-one-recording "
+            + "or @search-recordings or @search-filters", order = 20000)
     public void cleanUpImports() {
         ScenarioData data = ScenarioData.get();
         if (!DriverManager.isStarted() || (data.recordingsToDelete.isEmpty() && data.filesOnPhone.isEmpty())) {

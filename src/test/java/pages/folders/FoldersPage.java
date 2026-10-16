@@ -165,30 +165,6 @@ public class FoldersPage extends BasePage {
         Log.info("'Also delete all recordings' is now " + (wanted ? "ticked" : "unticked"));
     }
 
-    /** True when most of the box's inner area is dark: an unticked box is white with a thin grey border. */
-    private boolean isFilled(org.openqa.selenium.Rectangle box) {
-        try {
-            byte[] png = driver.getScreenshotAs(org.openqa.selenium.OutputType.BYTES);
-            java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));
-            int dark = 0;
-            int total = 0;
-            int inset = box.width / 4;
-            for (int px = box.x + inset; px < box.x + box.width - inset; px += 2) {
-                for (int py = box.y + inset; py < box.y + box.height - inset; py += 2) {
-                    int rgb = image.getRGB(px, py);
-                    int brightness = ((rgb >> 16 & 0xff) + (rgb >> 8 & 0xff) + (rgb & 0xff)) / 3;
-                    total++;
-                    if (brightness < 100) {
-                        dark++;
-                    }
-                }
-            }
-            return total > 0 && dark * 100 / total > 40;
-        } catch (java.io.IOException e) {
-            return false;
-        }
-    }
-
     private static void pause(long millis) {
         try {
             Thread.sleep(millis);

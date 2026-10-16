@@ -76,13 +76,27 @@ public class RecordingPage extends BasePage {
      * (possible app bug). After 30 s the app is reopened once and this is logged as a WARNING.
      */
     public String waitForNewRecording(Set<String> before, int seconds) {
+        return waitForNewRecording(before, seconds, java.time.LocalTime.now().minusMinutes(10));
+    }
+
+    /**
+     * Like {@link #waitForNewRecording(Set, int)}, but a card only counts as new when the time on it is between
+     * {@code notBefore} and now. SAFETY (2026-10-16): when the "before" list was read while Home was still loading,
+     * an OLD recording looked new and clean-up deleted the user's real recording. A card whose time is outside the
+     * test's own time window is never taken as the test's recording.
+     */
+    public String waitForNewRecording(Set<String> beforeList, int seconds, java.time.LocalTime notBefore) {
+        Set<String> before = new java.util.HashSet<>(beforeList);
         long start = System.currentTimeMillis();
         long end = start + seconds * 1000L;
         boolean pulled = false;
         boolean reopened = false;
         while (System.currentTimeMillis() < end) {
             for (String label : recordingLabels()) {
-                if (!before.contains(label)) {
+                if (!before.contains(label) && !madeBetween(label, notBefore, java.time.LocalTime.now().plusMinutes(2))) {
+                    Log.info("Ignoring " + label + ": its time is not within this test's run (an older recording)");
+                    before.add(label);
+                } else if (!before.contains(label)) {
                     Log.info("New recording in the list: " + label);
                     return label;
                 }
@@ -110,6 +124,21 @@ public class RecordingPage extends BasePage {
                 + " s, even after reopening the app. On screen: " + describeScreen());
     }
 
+    /** True when the card's time (label end ", 3:49 PM") lies between the two times (same day assumed). */
+    static boolean madeBetween(String label, java.time.LocalTime from, java.time.LocalTime to) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(", (\\d{1,2}:\\d{2})[\\s\\u00A0\\u202F]*([AaPp][Mm])[\\s\\u00A0\\u202F]*$").matcher(label);
+        if (!m.find()) {
+            return false;
+        }
+        java.time.LocalTime time = java.time.LocalTime.parse(m.group(1) + " " + m.group(2).toUpperCase(),
+                java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH));
+        java.time.LocalTime fromMinute = from.withSecond(0).withNano(0);
+        if (fromMinute.isAfter(to)) { // the window crosses midnight
+            return !time.isBefore(fromMinute) || !time.isAfter(to);
+        }
+        return !time.isBefore(fromMinute) && !time.isAfter(to);
+    }
+
     /** Pull-to-refresh on the Home list (swipe down from the top of the list). */
     public void pullToRefresh() {
         org.openqa.selenium.Dimension size = driver.manage().window().getSize();
@@ -131,8 +160,15 @@ public class RecordingPage extends BasePage {
     public void openNewRecording() {
         dismissTipIfShown();
         Log.info("Opening Recording tab → Start New Recording");
-        tap(RECORDING_TAB);
+        // Right after a relaunch the tab can ignore the first tap: open the menu, then the recorder, retrying once
+        for (int attempt = 0; attempt < 2 && !isVisible(START_NEW_RECORDING); attempt++) {
+            tap(RECORDING_TAB);
+            appears(START_NEW_RECORDING, 5);
+        }
         tap(START_NEW_RECORDING);
+        if (!appears(NEW_RECORDING_TITLE, 6) && !isVisible(OVERLAY_NOT_NOW) && isVisible(START_NEW_RECORDING)) {
+            tap(START_NEW_RECORDING);
+        }
         if (appears(OVERLAY_NOT_NOW, 4)) {
             Log.info("Skipping the 'show over other apps' prompt");
             tap(OVERLAY_NOT_NOW);
@@ -153,9 +189,20 @@ public class RecordingPage extends BasePage {
         return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
     }
 
+    /**
+     * Keeps recording. Long waits read the timer every 30 s: Appium closes a session after 300 s without commands,
+     * and the log shows progress.
+     */
     public void keepRecording(int seconds) {
         Log.info("Recording for " + seconds + " s");
-        pause(seconds);
+        long end = System.currentTimeMillis() + seconds * 1000L;
+        while (System.currentTimeMillis() < end) {
+            long left = end - System.currentTimeMillis();
+            pause((int) Math.min(30, Math.max(1, left / 1000)));
+            if (seconds > 60 && System.currentTimeMillis() < end) {
+                Log.info("Still recording, timer " + timerSeconds() + " s");
+            }
+        }
     }
 
     public void tapPauseOrResume() {
@@ -188,8 +235,12 @@ public class RecordingPage extends BasePage {
         driver.executeScript("mobile: longClickGesture",
                 Map.of("elementId", ((org.openqa.selenium.remote.RemoteWebElement) card).getId(), "duration", 1200));
         waitForVisible(FILE_SELECTED);
-        tap(desc("Delete"));
-        if (!appears(DELETE_DIALOG, 8)) {
+        // The Delete button sometimes ignores the first tap (seen 2026-10-16): tap again if the pop-up did not open
+        for (int attempt = 0; attempt < 2 && !isVisible(DELETE_DIALOG); attempt++) {
+            tap(desc("Delete"));
+            appears(DELETE_DIALOG, 6);
+        }
+        if (!appears(DELETE_DIALOG, 2)) {
             throw new IllegalStateException("The 'Delete Recording?' pop-up did not open. On screen: " + describeScreen());
         }
     }
