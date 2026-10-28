@@ -12,7 +12,8 @@ import java.util.List;
 /**
  * Sign-up flow: email login form → "Create an Account" → form (Full Name, Email, Password, Confirm Password,
  * "I Agree" tick, Sign Up) → "OTP Verification" (6 one-digit boxes, Continue)
- * → 4 onboarding questions (Skip / Continue / Done) → "Turn on the Device" (Skip) → Home.
+ * → onboarding → Home. App 1.0.8: the new onboarding (LoginPage.finishOnboarding: role, Device & Recording, every
+ * setup step skipped, no device pairing); older builds: 4 questions (Skip / Continue / Done) → "Turn on the Device".
  */
 public class CreateAccountPage extends BasePage {
 
@@ -27,7 +28,8 @@ public class CreateAccountPage extends BasePage {
             "new UiSelector().textMatches(\"(?i).*(do not match|must be at least|already exists|invalid|went wrong).*\")");
 
     // OTP screen
-    private static final By OTP_TITLE = text("OTP Verification");
+    private static final By OTP_TITLE = AppiumBy.xpath("//*[@text='OTP Verification' or @content-desc='Verify your email' or @text='Verify your email' or @content-desc='Check your inbox' or @text='Check your inbox'] "
+            + "| //android.view.ViewGroup[starts-with(@content-desc,'Verify') and contains(@content-desc,'OTP')]"); // "Verify your email" (sign-up) / "Check your inbox" (password reset) since app 1.0.8
     private static final By CONTINUE = desc("Continue");
 
     // Onboarding
@@ -74,8 +76,9 @@ public class CreateAccountPage extends BasePage {
         return this;
     }
 
+    /** Ticks "I Agree…" and checks the box really got ticked (a tap is sometimes lost on a slow phone). */
     public CreateAccountPage tickAgree() {
-        tap(AGREE_TICK);
+        setTickBox(AGREE_TICK, true, "I Agree to the Terms and Conditions & Privacy Policy");
         return this;
     }
 
@@ -110,12 +113,24 @@ public class CreateAccountPage extends BasePage {
 
     // ---- Onboarding ----
 
+    private static final By NEW_ONBOARDING = AppiumBy.xpath("//*[@content-desc='Skip intro' or @content-desc='Skip this step' "
+            + "or @text='Meet Oneverse.' or @text='What do you mainly do?']");
+
     public boolean isOnboardingShown() {
-        return appears(STEP_COUNTER, 20);
+        try {
+            waitForFirstOf(30, NEW_ONBOARDING, STEP_COUNTER);
+            return true;
+        } catch (org.openqa.selenium.TimeoutException e) {
+            return false;
+        }
     }
 
     /** Answers the 4 questions with the given choices (one per step) and skips the device setup. */
     public void completeOnboarding(List<String> answers) {
+        if (isVisible(NEW_ONBOARDING)) {
+            new pages.login.LoginPage().finishOnboarding();
+            return;
+        }
         for (int step = 0; step < answers.size(); step++) {
             waitForVisible(textMatches((step + 1) + " / 4"));
             Log.info("Onboarding " + (step + 1) + "/4: choosing " + answers.get(step));

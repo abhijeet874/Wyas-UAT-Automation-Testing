@@ -25,10 +25,12 @@ public class DevicePage extends BasePage {
     private static final By FORGET = desc("Forget");
     private static final By NO_DEVICES = text("No Devices Found");
     private static final By CONNECTED_CARD = AppiumBy.xpath(
-            "//android.view.ViewGroup[contains(@content-desc,'Connected via Bluetooth')]");
+            "//android.view.ViewGroup[contains(@content-desc,'Connected via Bluetooth') or contains(@content-desc,', Connected,')]");
+    // ("<name>, <serial>, Connected, <battery>%, ● Active" since app 1.0.8; "…, Connected via Bluetooth, …" before)
     private static final By CONNECT = desc("Connect");
     private static final By NAME_YOUR_DEVICE = text("Name Your Device");
-    private static final By NAME_FIELD = className("android.widget.EditText");
+    // the pop-up's own box: since app 1.0.8 Home's "Search recordings" box is also on screen behind it
+    private static final By NAME_FIELD = AppiumBy.xpath("(//android.widget.EditText)[last()]");
     private static final By SAVE = desc("Save");
     private static final By HOME_TAB = desc("Home");
 
@@ -50,7 +52,7 @@ public class DevicePage extends BasePage {
                     + describeScreen());
         }
         String label = driver.findElement(CONNECTED_CARD).getAttribute("content-desc");
-        Matcher m = Pattern.compile("^(.+?), ([A-Z0-9]+), Connected via Bluetooth").matcher(label);
+        Matcher m = Pattern.compile("^(.+?), ([A-Z0-9]+), Connected(?: via Bluetooth)?,").matcher(label);
         if (!m.find()) {
             throw new IllegalStateException("Could not read name and serial from: " + label);
         }
@@ -109,7 +111,14 @@ public class DevicePage extends BasePage {
         }
         tap(ours);
         tap(CONNECT);
-        if (!appears(NAME_YOUR_DEVICE, 60)) {
+        // the Connect tap is sometimes lost while the sheet is still opening: tap again if nothing happens
+        for (int attempt = 0; attempt < 2 && !appears(NAME_YOUR_DEVICE, 20); attempt++) {
+            if (isVisible(CONNECT)) {
+                Log.info("Still on the Connect sheet, tapping Connect again");
+                tap(CONNECT);
+            }
+        }
+        if (!appears(NAME_YOUR_DEVICE, 30)) {
             throw new IllegalStateException("Connecting to " + serial + " did not finish (no 'Name Your Device'). "
                     + "On screen: " + describeScreen());
         }

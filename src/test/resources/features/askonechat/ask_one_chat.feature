@@ -1,7 +1,8 @@
 @ask-one-chat
 Feature: Ask One chat - question and answer, Send button state
   Bottom "Ask One" tab. Questions start with a unique tag so the chat they create is deleted at the end.
-  1 AI answer. Voice input (mic) is not automated (the phone's mic cannot be fed a test audio; user's decision).
+  App 1.0.8 refuses general questions ("I'm scoped to meeting analysis…"); the user confirmed this is a bug
+  (27 Oct), so this scenario asks a general question and fails until it is answered again. 1 AI answer. Voice input (mic) is not automated (the phone's mic cannot be fed a test audio; user's decision).
 
   Background:
     Given the test account is on Home

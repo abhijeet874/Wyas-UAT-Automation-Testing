@@ -12,14 +12,14 @@ Feature: Ask One Chat History - open, New Chat, Archived, close
     Then Chat History shows its chats, New Chat and Archived, or No Active Chats when there are none
 
   Scenario: Start a New Chat
-    Given I ask Ask One "What is 2 plus 3? Reply with the number only."
+    Given I ask Ask One "What can you help me with? Answer in one sentence."
     When I open Chat History
     Then Chat History lists the chat
     When I start a New Chat from Chat History
     Then an empty chat opens and the earlier chat stays in Chat History
 
   Scenario: Archived chats open
-    Given I ask Ask One "What is 2 plus 3? Reply with the number only."
+    Given I ask Ask One "What can you help me with? Answer in one sentence."
     When I open Chat History
     And I archive the chat
     Then the chat is no longer in the active list

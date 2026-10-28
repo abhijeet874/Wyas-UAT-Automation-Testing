@@ -1,7 +1,7 @@
 @create-account
 Feature: Create an account with email and OTP
-  Welcome → Continue with Email → "Create an Account" → form → 6-digit OTP from email → 4 onboarding questions
-  → skip device setup → Home.
+  Sign-in options → Continue with Email → "Create an Account" → form → 6-digit OTP from email → onboarding
+  ("Device & Recording" chosen, setup steps skipped, the device is never paired) → Home.
   "<new temporary email>" makes a fresh mail.tm inbox for the run, and the OTP is read from it.
   "<test account email>" is the existing account from credentials.properties.
   At the end the app is logged back in as the test account.
@@ -15,7 +15,7 @@ Feature: Create an account with email and OTP
     And I tap Sign Up
     Then the OTP Verification screen opens
     When I enter the 6-digit code from the verification email
-    And I answer the 4 onboarding questions and skip the device setup
+    And I go through the onboarding choosing Device & Recording and skip the setup steps
     Then I land on Home and My Profile shows the new name and email
 
   Scenario: An email that already has an account is rejected

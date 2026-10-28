@@ -1,5 +1,6 @@
 package pages.loginflows;
 
+import io.appium.java_client.AppiumBy;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import pages.BasePage;
@@ -19,12 +20,16 @@ public class ForgotPasswordPage extends BasePage {
     public static final String RESET_MAIL_SUBJECT = "password reset OTP";
 
     private static final By FORGOT_PASSWORD_LINK = desc("Forgot Password?");
-    private static final By FORGOT_PASSWORD_TITLE = desc("Forgot Password");
+    // "Forgot your password?" since app 1.0.8 ("Forgot Password" before)
+    private static final By FORGOT_PASSWORD_TITLE = AppiumBy.androidUIAutomator("new UiSelector().descriptionMatches(\"Forgot (your )?[Pp]assword[?]?\")");
     private static final By SEND_OTP = desc("Send OTP");
-    private static final By OTP_TITLE = text("OTP Verification");
+    private static final By OTP_TITLE = AppiumBy.xpath("//*[@text='OTP Verification' or @content-desc='Verify your email' or @text='Verify your email' or @content-desc='Check your inbox' or @text='Check your inbox'] "
+            + "| //android.view.ViewGroup[starts-with(@content-desc,'Verify') and contains(@content-desc,'OTP')]"); // "Verify your email" (sign-up) / "Check your inbox" (password reset) since app 1.0.8
     private static final By OTP_ERROR = text("Incorrect OTP entered");
     private static final By CONTINUE = desc("Continue");
-    private static final By CREATE_NEW_PASSWORD = text("Create New Password");
+    // "Create a new password" since app 1.0.8 ("Create New Password" before)
+    private static final By CREATE_NEW_PASSWORD = AppiumBy.xpath("//*[@text='Create New Password' or @content-desc='Create a new password' "
+            + "or @text='Create a new password']");
     private static final By PASSWORD_UPDATED = text("Password Updated");
     private static final By DONE = desc("Done");
     private static final By FIELD = className("android.widget.EditText");

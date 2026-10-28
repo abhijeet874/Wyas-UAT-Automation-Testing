@@ -62,7 +62,7 @@ public class DeviceStorageSteps {
         List<String> sorted = new ArrayList<>(files);
         sorted.sort(Comparator.reverseOrder());
         Assert.assertEquals(files, sorted, "Device Storage is not sorted newest first");
-        Assert.assertEquals(files.get(0), deviceFile, "The newest file (the test recording) is not at the top");
+        Assert.assertTrue(files.get(0).startsWith(deviceFile), "The newest file (the test recording " + deviceFile + "…) is not at the top: " + files.get(0));
     }
 
     @When("I note the test recording's file name on the device")
@@ -70,7 +70,7 @@ public class DeviceStorageSteps {
         ScenarioData data = ScenarioData.get();
         RecordingDetailsPage details = new RecordingDetailsPage();
         details.open(data.importedLabelEnd);
-        deviceFile = details.originalName() + ".mp3";
+        deviceFile = details.originalName() + "."; // ".m4a" since app 1.0.8 (".mp3" before): matched by its start
         Log.info("The test recording's file on the device should be " + deviceFile);
     }
 

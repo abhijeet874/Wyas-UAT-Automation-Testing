@@ -21,7 +21,8 @@ import java.util.Set;
  */
 public class HomeFilterPage extends BasePage {
 
-    private static final By ALL_RECORDINGS = text("All Recordings");
+    // "Recordings" (with the count next to it) since app 1.0.8, "All Recordings" before
+    private static final By ALL_RECORDINGS = AppiumBy.xpath("//android.widget.TextView[@text='All Recordings' or @text='Recordings']");
     private static final By DATE_RANGE = text("Date Range");
     private static final By APPLY = desc("Apply Filter");
     private static final By CLEAR = desc("Clear");
@@ -33,7 +34,14 @@ public class HomeFilterPage extends BasePage {
     private static final DateTimeFormatter HEADER = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
 
     public void openFilter() {
-        tapCentre(unlabeledRightOf(ALL_RECORDINGS));
+        // App 1.0.8: a labelled "Filter" button next to "Recordings"; older builds: unlabeled, right of "All Recordings"
+        // (its label may change once a filter is applied, so any label starting with "Filter")
+        By filterButton = AppiumBy.xpath("//android.widget.Button[starts-with(@content-desc,'Filter')]");
+        if (appears(filterButton, 10)) {
+            tapCentre(driver.findElement(filterButton));
+        } else {
+            tapCentre(unlabeledRightOf(ALL_RECORDINGS));
+        }
         if (!appears(DATE_RANGE, 10)) {
             throw new IllegalStateException("The Filter sheet did not open. On screen: " + describeScreen());
         }
@@ -70,7 +78,10 @@ public class HomeFilterPage extends BasePage {
     /** Clear + Apply Filter (Clear alone does not change the list). */
     public void clearAndApply() {
         tap(CLEAR);
-        tap(APPLY);
+        // App 1.0.8: Clear closes the sheet and removes the filter at once; older builds also needed Apply Filter
+        if (appears(APPLY, 3) && Boolean.parseBoolean(driver.findElement(APPLY).getAttribute("enabled"))) {
+            tap(APPLY);
+        }
         disappears(DATE_RANGE, 10);
     }
 

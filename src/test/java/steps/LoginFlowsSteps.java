@@ -34,19 +34,20 @@ public class LoginFlowsSteps {
 
     // ---- Welcome and sign-in options ----
 
-    @Given("I am logged out on the Welcome screen")
-    public void iAmOnTheWelcomeScreen() {
+    @Given("I am logged out on the start screen")
+    public void iAmOnTheStartScreen() {
         login.openWelcomeScreen();
     }
 
-    @Then("the Welcome screen shows Get Started")
-    public void welcomeShowsGetStarted() {
-        Assert.assertTrue(login.isWelcomeScreenShown(), "Get Started is not shown. On screen: " + login.describeScreen());
+    @Then("the sign-in options are shown")
+    public void signInOptionsShown() {
+        Assert.assertTrue(login.isWelcomeScreenShown(), "The sign-in options are not shown. On screen: " + login.describeScreen());
+        Assert.assertFalse(login.isLoggedIn(), "The app is logged in");
     }
 
-    @When("I tap Get Started")
-    public void iTapGetStarted() {
-        login.tapGetStarted();
+    @When("I close and reopen the app while logged out")
+    public void iRelaunchLoggedOut() {
+        login.relaunchAppToAnyScreen();
     }
 
     @Then("the sign-in options {string} are shown")
@@ -76,14 +77,14 @@ public class LoginFlowsSteps {
         login.logOut();
     }
 
-    @Then("the app is still on the Welcome screen after a relaunch")
+    @Then("the app is still logged out after a relaunch")
     public void stillLoggedOutAfterRelaunch() {
         // Known app issue (2026-10-15): closing the app within ~1 s of logging out undoes the logout.
         // A user waits longer than that, so the test does too; the issue is reported separately.
         Log.info("Waiting 5 s after logging out before closing the app");
         sleep(5000);
         login.relaunchAppToAnyScreen();
-        Assert.assertTrue(login.isWelcomeScreenShown(), "After logging out and relaunching, the app is not on Welcome");
+        Assert.assertTrue(login.isWelcomeScreenShown(), "After logging out and relaunching, the sign-in options are not shown");
         Assert.assertFalse(login.isLoggedIn(), "The app is logged in again after relaunch");
     }
 

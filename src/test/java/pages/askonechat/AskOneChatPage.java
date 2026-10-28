@@ -27,11 +27,15 @@ public class AskOneChatPage extends BasePage {
             List.of("Ask anything", "Home", "Folder", "Ask One", "Recording", "Search");
 
     public void openAskOneTab() {
-        for (int attempt = 0; attempt < 3 && !isVisible(INPUT); attempt++) {
+        // Home has its own "Search recordings" box since app 1.0.8, so the Ask One screen is recognised by its
+        // own "Ask anything" box
+        By askBox = AppiumBy.xpath("//android.widget.EditText[@content-desc='Ask anything' or @text='Ask anything' "
+                + "or @hint='Ask anything'] | //*[@content-desc='How can I assist you today']");
+        for (int attempt = 0; attempt < 3 && !isVisible(askBox); attempt++) {
             tap(ASK_ONE_TAB);
-            appears(INPUT, 5);
+            appears(askBox, 5);
         }
-        if (!appears(INPUT, 5)) {
+        if (!appears(askBox, 5)) {
             throw new IllegalStateException("The Ask One tab did not open. On screen: " + describeScreen());
         }
         dismissTipIfShown();
@@ -39,6 +43,10 @@ public class AskOneChatPage extends BasePage {
 
     /** The send button: the rightmost small unlabeled button just under the input. */
     protected WebElement sendButton() {
+        // labelled "Send" since app 1.0.8
+        if (appears(desc("Send"), 3)) {
+            return driver.findElement(desc("Send"));
+        }
         Rectangle box = waitForVisible(INPUT).getRect();
         WebElement send = null;
         for (WebElement e : unlabeledTappables()) {
@@ -86,7 +94,11 @@ public class AskOneChatPage extends BasePage {
             } catch (org.openqa.selenium.StaleElementReferenceException e) {
                 now = ""; // the answer is still being written and the screen re-rendered: read again
             }
-            if (!now.isEmpty() && now.equals(last)) {
+            // App 1.0.8 also shows suggestion chips (e.g. "Find the call where we talked pricing") under the question:
+            // wait for a real answer, a sentence or a longer text, not only chips
+            boolean answered = java.util.Arrays.stream(now.split("\n"))
+                    .anyMatch(t -> t.trim().matches("(?s).*[.!?]$") || t.trim().length() > 60);
+            if (!now.isEmpty() && answered && now.equals(last)) {
                 if (++stable >= 2) {
                     Log.info("Answer: " + now);
                     return now;
@@ -103,10 +115,16 @@ public class AskOneChatPage extends BasePage {
     private List<String> textsAfter(String question) {
         List<String> texts = new ArrayList<>();
         boolean afterQuestion = false;
+        // texts at or below the input box are its rotating placeholder ("Find the call where we talked pricing")
+        int inputTop = driver.findElements(className("android.widget.EditText")).stream()
+                .mapToInt(e -> e.getRect().y).min().orElse(Integer.MAX_VALUE);
         for (WebElement e : driver.findElements(AppiumBy.xpath(
                 "//android.widget.TextView[@package='" + Config.get("appPackage") + "']"))) {
             String t = e.getText();
             if (t == null || t.isBlank()) {
+                continue;
+            }
+            if (e.getRect().y >= inputTop - 10) {
                 continue;
             }
             if (t.trim().equals(question.trim())) {
@@ -129,6 +147,11 @@ public class AskOneChatPage extends BasePage {
 
     public boolean isTextContainingShown(String part) {
         return isVisible(AppiumBy.xpath("//android.widget.TextView[contains(@text," + xpathLiteral(part) + ")]"));
+    }
+
+    /** The new-chat greeting of app 1.0.8, e.g. "Good afternoon,\nAutomation., I know your recordings…". */
+    public boolean isGreetingShown() {
+        return appears(AppiumBy.xpath("//*[starts-with(@content-desc,'Good ') or starts-with(@text,'Good ')]"), 5);
     }
 
     public boolean isAskBoxShown() {

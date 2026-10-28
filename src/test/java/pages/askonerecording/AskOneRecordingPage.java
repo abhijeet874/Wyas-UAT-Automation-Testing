@@ -37,6 +37,11 @@ public class AskOneRecordingPage extends BasePage {
         Log.info("Asking this recording: " + question + " (uses AI tokens)");
         WebElement input = waitForVisible(INPUT);
         input.sendKeys(question);
+        // labelled "Send" since app 1.0.8
+        if (appears(desc("Send"), 3)) {
+            driver.findElement(desc("Send")).click();
+            return;
+        }
         Rectangle box = input.getRect();
         WebElement send = null;
         for (WebElement e : unlabeledTappables()) {
@@ -68,7 +73,11 @@ public class AskOneRecordingPage extends BasePage {
             } catch (org.openqa.selenium.StaleElementReferenceException e) {
                 now = ""; // the answer is still being written and the screen re-rendered: read again
             }
-            if (!now.isEmpty() && now.equals(last)) {
+            // App 1.0.8 also shows suggestion chips (e.g. "Find the call where we talked pricing") under the question:
+            // wait for a real answer, a sentence or a longer text, not only chips
+            boolean answered = java.util.Arrays.stream(now.split("\n"))
+                    .anyMatch(t -> t.trim().matches("(?s).*[.!?]$") || t.trim().length() > 60);
+            if (!now.isEmpty() && answered && now.equals(last)) {
                 if (++stable >= 2) {
                     Log.info("Answer: " + now);
                     return now;
@@ -85,10 +94,16 @@ public class AskOneRecordingPage extends BasePage {
     private List<String> textsAfter(String question) {
         List<String> texts = new ArrayList<>();
         boolean afterQuestion = false;
+        // texts at or below the input box are its rotating placeholder ("Find the call where we talked pricing")
+        int inputTop = driver.findElements(className("android.widget.EditText")).stream()
+                .mapToInt(e -> e.getRect().y).min().orElse(Integer.MAX_VALUE);
         for (WebElement e : driver.findElements(AppiumBy.xpath(
                 "//android.widget.TextView[@package='" + Config.get("appPackage") + "']"))) {
             String t = e.getText();
             if (t == null || t.isBlank()) {
+                continue;
+            }
+            if (e.getRect().y >= inputTop - 10) {
                 continue;
             }
             if (t.trim().equals(question.trim())) {

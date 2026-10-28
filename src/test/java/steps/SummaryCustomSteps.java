@@ -30,7 +30,13 @@ public class SummaryCustomSteps {
     @Then("the summary follows the prompt: it mentions {string} and has no {string} section")
     public void followsThePrompt(String words, String section) {
         Assert.assertTrue(generated, "Custom Generate ended with \"Couldn't Generate Summary\" for the clear test audio");
+        // the summary text can still be appearing: read again for up to 15 s until it shows a name or a section
+        String first = words.split(",")[0].trim().toLowerCase();
         String text = summary.visibleText();
+        for (int i = 0; i < 5 && !text.toLowerCase().contains(first) && !text.contains(section); i++) {
+            sleep(3000);
+            text = summary.visibleText();
+        }
         for (String word : words.split(",")) {
             Assert.assertTrue(text.toLowerCase().contains(word.trim().toLowerCase()), "The custom summary does not mention " + word);
         }
@@ -109,5 +115,13 @@ public class SummaryCustomSteps {
     private static String start(String text) {
         String flat = text.replace('\n', ' ');
         return flat.length() > 160 ? flat.substring(0, 160) + "…" : flat;
+    }
+
+    private static void sleep(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

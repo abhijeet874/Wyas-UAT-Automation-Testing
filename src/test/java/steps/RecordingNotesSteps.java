@@ -41,9 +41,9 @@ public class RecordingNotesSteps {
         recorder.stopAndWaitForImport();
         ScenarioData data = ScenarioData.get();
         data.importedLabel = recorder.waitForNewRecording(before, 120);
-        Matcher end = Pattern.compile("(, [0-9:]+ (?:sec|min), [^,]+)").matcher(data.importedLabel);
-        if (end.find()) {
-            data.importedLabelEnd = end.group(1);
+        String end = utils.RecordingLabel.end(data.importedLabel);
+        if (end != null) {
+            data.importedLabelEnd = end;
             data.recordingsToDelete.add(data.importedLabelEnd);
         }
     }

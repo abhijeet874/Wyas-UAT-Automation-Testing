@@ -147,7 +147,7 @@ recording-details: ## Recording details: date/length/source, menu, No Transcript
 	@$(MAKE) test TAGS="@recording-details" UDID="$(UDID)"
 
 recording-share: ## Recording share: audio, link, transcript as PDF (2 scenarios, AI tokens once)
-	@$(MAKE) test TAGS="@recording-share" UDID="$(UDID)"
+	@$(MAKE) test TAGS="@recording-share and not @wip" UDID="$(UDID)"
 
 recording-player: ## Recording player: play, pause, seek (3 scenarios)
 	@$(MAKE) test TAGS="@recording-player" UDID="$(UDID)"

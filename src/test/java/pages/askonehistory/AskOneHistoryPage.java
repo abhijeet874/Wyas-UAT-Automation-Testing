@@ -32,7 +32,11 @@ public class AskOneHistoryPage extends AskOneChatPage {
 
     public void openHistory() {
         for (int attempt = 0; attempt < 3 && !isVisible(CHAT_HISTORY); attempt++) {
-            unlabeledTopRight().click();
+            if (isVisible(desc("Chat history"))) {
+                driver.findElement(desc("Chat history")).click(); // labelled since app 1.0.8
+            } else {
+                unlabeledTopRight().click();
+            }
             appears(CHAT_HISTORY, 5);
         }
         if (!isHistoryOpen()) {
@@ -100,7 +104,7 @@ public class AskOneHistoryPage extends AskOneChatPage {
         Log.info("Chat '" + titlePrefix + "…': " + action);
         WebElement row = waitForVisible(chatRow(titlePrefix));
         driver.executeScript("mobile: longClickGesture",
-                Map.of("elementId", ((org.openqa.selenium.remote.RemoteWebElement) row).getId(), "duration", 1200));
+                Map.of("elementId", ((org.openqa.selenium.remote.RemoteWebElement) row).getId(), "duration", 2500));
         tap(desc(action));
         pause(1500);
     }

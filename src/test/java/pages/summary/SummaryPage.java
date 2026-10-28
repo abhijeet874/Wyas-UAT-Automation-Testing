@@ -20,7 +20,7 @@ import java.util.List;
  */
 public class SummaryPage extends BasePage {
 
-    private static final By GENERATE = AppiumBy.xpath("(//android.view.ViewGroup[@content-desc='Generate'])[last()]");
+    private static final By GENERATE = AppiumBy.xpath("(//*[@content-desc='Generate'])[last()]");
     private static final By SUMMARY_SECTION = AppiumBy.androidUIAutomator(
             "new UiSelector().textMatches(\"Overview|Action Items|Agenda and Topics\")");
     private static final By COULD_NOT_GENERATE = text("Couldn't Generate Summary");

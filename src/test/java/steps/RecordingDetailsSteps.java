@@ -31,10 +31,10 @@ public class RecordingDetailsSteps {
     public void showsDateLengthSource() {
         String today = LocalDate.now().format(DateTimeFormatter.ofPattern("dd MMM yy", Locale.ENGLISH));
         Assert.assertTrue(page.meta().startsWith(today), "Date line '" + page.meta() + "' should start with " + today);
-        Matcher card = Pattern.compile(", (\\d+) sec,").matcher(ScenarioData.get().importedLabel);
-        Assert.assertTrue(card.find(), "No length on the card: " + ScenarioData.get().importedLabel);
-        Assert.assertTrue(Math.abs(page.lengthSeconds() - Integer.parseInt(card.group(1))) <= 1,
-                "Length on the screen (" + page.lengthSeconds() + " s) vs card (" + card.group(1) + " s)");
+        int card = utils.RecordingLabel.seconds(ScenarioData.get().importedLabel);
+        Assert.assertTrue(card >= 0, "No length on the card: " + ScenarioData.get().importedLabel);
+        Assert.assertTrue(Math.abs(page.lengthSeconds() - card) <= 1,
+                "Length on the screen (" + page.lengthSeconds() + " s) vs card (" + card + " s)");
         Assert.assertTrue(page.source().equals("Note") || page.source().equals("Call"), "Source: " + page.source());
     }
 
@@ -86,7 +86,7 @@ public class RecordingDetailsSteps {
 
     @When("I note the recording's file name on the device")
     public void iNoteTheDeviceFile() {
-        deviceFile = page.originalName() + ".mp3";
+        deviceFile = page.originalName() + "."; // ".m4a" since app 1.0.8 (".mp3" before): matched by its start
     }
 
     @Then("Device Storage lists that file")

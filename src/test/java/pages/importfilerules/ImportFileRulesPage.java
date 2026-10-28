@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.time.format.DateTimeFormatter;
 
 /**
@@ -27,10 +28,10 @@ public class ImportFileRulesPage extends BasePage {
 
     private static final String PHONE_FOLDER = "/sdcard/Download/";
 
-    private static final By RECORDING_TAB = desc("Recording");
+    private static final By RECORDING_TAB = desc("Record or import"); // floating button since app 1.0.8
     private static final By IMPORT_FILE = desc("Import File");
     private static final By PICKER_ROOTS = desc("Show roots");
-    private static final By PICKER_SEARCH = desc("Search");
+    private static final By PICKER_SEARCH = AppiumBy.xpath("//*[@content-desc='Search' and not(@package='com.fastor7.one')]"); // the picker's, not Oneverse's own Search (app 1.0.8)
     private static final By UPLOAD_COMPLETE = text("Upload Complete");
     private static final By UPLOAD_FAILED = descStartsWith("Upload failed");
     private static final By GOT_IT = desc("Got it");
@@ -76,12 +77,21 @@ public class ImportFileRulesPage extends BasePage {
         if (!appears(PICKER_SEARCH, 15)) {
             throw new IllegalStateException("The file picker did not open after Import File. On screen: " + describeScreen());
         }
-        // The side drawer (Show roots) slides in; tapping "Downloads" before it is open does nothing, so retry
-        for (int attempt = 1; attempt <= 3 && !appears(fileNameIn(fileName), attempt == 1 ? 1 : 10); attempt++) {
+        // The picker remembers its last folder. Unless it is already on Downloads, open the side drawer (Show roots)
+        // → Downloads; tapping "Downloads" before the drawer is open does nothing, so retry
+        By inDownloads = text("Files in downloads");
+        for (int attempt = 1; attempt <= 3 && !appears(inDownloads, attempt == 1 ? 2 : 8); attempt++) {
             tap(PICKER_ROOTS);
             appears(text("Open from"), 5);
             sleep(1000);
             tap(AppiumBy.xpath("//android.widget.TextView[@text='Downloads' or @text='Download']"));
+        }
+        // Downloads can hold many files (sorted by name): search inside it so the file is on screen
+        if (!appears(fileNameIn(fileName), 3)) {
+            tap(PICKER_SEARCH);
+            WebElement box = waitForVisible(className("android.widget.AutoCompleteTextView"));
+            box.sendKeys(fileName.replaceFirst("\\.[^.]+$", ""));
+            driver.executeScript("mobile: pressKey", Map.of("keycode", 66));
         }
         if (!appears(fileNameIn(fileName), 10)) {
             throw new IllegalStateException(fileName + " is not listed in the picker's Downloads folder. On screen: "
@@ -132,7 +142,7 @@ public class ImportFileRulesPage extends BasePage {
     /** Number of Home cards whose name is exactly this file name. */
     public int cardsNamed(String name) {
         By cards = AppiumBy.xpath("//android.view.ViewGroup[starts-with(@content-desc,'" + name + ", ') "
-                + "and (contains(@content-desc,' sec,') or contains(@content-desc,' min,'))]");
+                + "and (contains(@content-desc,'sec') or contains(@content-desc,'min'))]");
         appears(cards, 10);
         return driver.findElements(cards).size();
     }

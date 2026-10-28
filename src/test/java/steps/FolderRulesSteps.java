@@ -47,7 +47,9 @@ public class FolderRulesSteps {
     public void showsNoFoldersYet() {
         Assert.assertTrue(page.isNoFoldersYetShown(), "'No Folders Yet' is not shown. On screen: " + page.describeScreen());
         Assert.assertTrue(page.isNewFolderButtonShown(), "No 'New Folder' button on the empty Folders tab");
-        Assert.assertEquals(page.countLine(), "", "A folder count line is shown although there are no folders");
+        // app 1.0.8 always shows the line ("0 folders · 0 recordings"); older builds showed none
+        String line = page.countLine().toLowerCase();
+        Assert.assertTrue(line.isEmpty() || line.startsWith("0 folders"), "Folder count line with no folders: " + line);
     }
 
     @Given("I note the folder count")
@@ -71,7 +73,8 @@ public class FolderRulesSteps {
         page.relaunchApp();
         page.openFoldersTab();
         Assert.assertEquals(page.folderCount(), expected, "Folder count after creating one (before: " + countBefore + ")");
-        Assert.assertEquals(page.countLine(), expected + (expected == 1 ? " Folder" : " Folders"), "Folder count line");
+        String words = expected + (expected == 1 ? " folder" : " folders"); // "1 folder · 0 recordings" since app 1.0.8
+        Assert.assertTrue(page.countLine().toLowerCase().matches(words + "( · .*)?"), "Folder count line: " + page.countLine());
     }
 
     @When("I delete that folder")

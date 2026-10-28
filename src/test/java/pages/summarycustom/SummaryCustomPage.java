@@ -20,9 +20,11 @@ public class SummaryCustomPage extends BasePage {
     private static final By CUSTOM_GENERATE = desc("Custom Generate");
     private static final By SELECT_LANGUAGE = desc("Select Language");
     private static final By PROMPT = className("android.widget.EditText");
-    private static final By GENERATE = AppiumBy.xpath("(//android.view.ViewGroup[@content-desc='Generate'])[last()]");
+    private static final By GENERATE = AppiumBy.xpath("(//*[@content-desc='Generate'])[last()]");
     private static final By GENERATING = textStartsWith("Generating summary");
     private static final By COULD_NOT_GENERATE = text("Couldn't Generate Summary");
+    /** Any longer text = a summary paragraph or bullet (the app's own labels are short). */
+    private static final By SUMMARY_TEXT = AppiumBy.xpath("//android.widget.TextView[string-length(@text) > 40]");
     private static final By TRY_AGAIN = desc("Try Again");
     private static final By DEVANAGARI_TEXT = AppiumBy.androidUIAutomator(
             "new UiSelector().textMatches(\"(?s).*[\\u0900-\\u097F].*\")");
@@ -55,7 +57,8 @@ public class SummaryCustomPage extends BasePage {
                 Log.info("The app says: Couldn't Generate Summary");
                 return false;
             }
-            if (!isVisible(GENERATING) && !isVisible(GENERATE)) {
+            // finished = the panel is gone and summary text is on screen (app 1.0.8 renders the text a moment later)
+            if (!isVisible(GENERATING) && !isVisible(GENERATE) && isVisible(SUMMARY_TEXT)) {
                 Log.info("Generation finished");
                 return true;
             }

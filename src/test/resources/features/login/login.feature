@@ -1,6 +1,6 @@
 @login
 Feature: Login with email and password
-  Welcome → "Get Started" → "Continue with Email" → Email + Password → "Log In".
+  Sign-in options → "Continue with Email" → Email + Password → "Log In" (app 1.0.8 has no Welcome / Get Started).
   The test account comes from credentials.properties. "<account email>" / "<account password>"
   in a step mean that account's real email / password.
   Every scenario starts logged out, and the app is logged back in at the end.

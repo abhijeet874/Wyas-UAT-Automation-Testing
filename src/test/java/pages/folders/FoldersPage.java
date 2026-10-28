@@ -19,14 +19,15 @@ import java.util.regex.Pattern;
  */
 public class FoldersPage extends BasePage {
 
-    private static final By FOLDER_TAB = desc("Folder");
+    private static final By FOLDER_TAB = AppiumBy.xpath("//android.view.View[@content-desc='Folders']"); // bottom tab (a Search chip is also "Folders")
     private static final By HOME_TAB = desc("Home");
-    private static final By NEW = desc("New");
+    private static final By NEW = AppiumBy.xpath("//*[@content-desc='New folder' or @content-desc='New']"); // floating "New folder" since app 1.0.8
     private static final By NAME_FIELD = className("android.widget.EditText");
-    private static final By CREATE = desc("Create");
+    private static final By CREATE = AppiumBy.xpath("(//*[@content-desc='Create folder' or @content-desc='Create'])[last()]");
+    private static final By NEW_FOLDER_POP_UP = AppiumBy.xpath("//*[starts-with(@content-desc,'New folder, ') or starts-with(@content-desc,'New Folder, Folder Color')]");
     private static final By CANCEL = desc("Cancel");
     private static final By DELETE_FOLDER = desc("Delete Folder");
-    private static final By MOVE_OR_DROP = desc("Move or Drop File");
+    private static final By MOVE_OR_DROP = desc("Move"); // "Move or Drop File" before app 1.0.8
     private static final By MOVE_SHEET = text("Move to Folder");
     private static final By MOVE = desc("Move");
 
@@ -35,8 +36,9 @@ public class FoldersPage extends BasePage {
     }
 
     private static By menuOf(String folderName) {
-        return AppiumBy.xpath("//android.view.ViewGroup[@content-desc='" + folderName + "']"
-                + "/android.view.ViewGroup[@clickable='true'][last()]");
+        // "Folder actions" since app 1.0.8 (an unlabeled ⋮ before)
+        return AppiumBy.xpath("//*[@content-desc='Folder actions'] | //android.view.ViewGroup[@content-desc='" + folderName
+                + "']/android.view.ViewGroup[@clickable='true'][last()]");
     }
 
     public void openFoldersTab() {
@@ -61,7 +63,18 @@ public class FoldersPage extends BasePage {
     public void startFolderButCancel(String name) {
         openNewFolderPopUp();
         waitForVisible(NAME_FIELD).sendKeys(name);
-        tap(CANCEL);
+        closeNewFolderPopUp(NEW_FOLDER_POP_UP);
+    }
+
+    /** Closes the New folder pop-up without creating: Cancel on older builds, Back since app 1.0.8 (no Cancel). */
+    protected void closeNewFolderPopUp(By popUp) {
+        if (isVisible(desc("Cancel"))) {
+            tap(desc("Cancel"));
+        }
+        for (int i = 0; i < 3 && isVisible(popUp); i++) {
+            driver.navigate().back(); // the first Back may only hide the keyboard
+            disappears(popUp, 2);
+        }
     }
 
     /** `New` sometimes ignores a tap made while the Folders list is still loading: tap again if needed. */
@@ -86,7 +99,7 @@ public class FoldersPage extends BasePage {
     /** Number of items shown on the folder's card ("<name>, 1 items" → 1). */
     public int itemCount(String name) {
         String label = waitForVisible(folderCard(name)).getAttribute("content-desc");
-        Matcher m = Pattern.compile(", (\\d+) items?").matcher(label);
+        Matcher m = Pattern.compile(", (\\d+) (?:items?|recordings?)").matcher(label);
         if (!m.find()) {
             throw new IllegalStateException("No item count on the folder card: " + label);
         }
@@ -190,7 +203,7 @@ public class FoldersPage extends BasePage {
         tap(HOME_TAB);
         WebElement card = waitForVisible(descStartsWith(recordingLabelStart));
         driver.executeScript("mobile: longClickGesture",
-                Map.of("elementId", ((org.openqa.selenium.remote.RemoteWebElement) card).getId(), "duration", 1200));
+                Map.of("elementId", ((org.openqa.selenium.remote.RemoteWebElement) card).getId(), "duration", 2500));
         tap(MOVE_OR_DROP);
         if (!appears(MOVE_SHEET, 10)) {
             throw new IllegalStateException("The Move to Folder sheet did not open. On screen: " + describeScreen());

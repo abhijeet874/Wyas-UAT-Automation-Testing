@@ -17,19 +17,21 @@ import java.util.Map;
  * My Devices → connected card → details: `Disconnect Device`, name, "Connected via Bluetooth", battery,
  * "Device Information" → "Serial Number" + value, `Hide Device` (a Switch), `≡, Storage, Manage`, `Forget Device`.
  * Device Storage: one row per file on the device, newest first, labelled "yyyy-MM-dd HH:mm:ss.mp3"
- * (an app recording's original name + ".mp3"). The red bin at the row's right end is not a separate element:
+ * (an app recording's original name + ".m4a" since app 1.0.8, ".mp3" before). The red bin at the row's right end (its own
+ * unlabeled element since 1.0.8):
  * tapping there opens "Delete file?" / "This file will be permanently removed from the device." → `Cancel` / `Delete`.
  */
 public class DeviceStoragePage extends BasePage {
 
     private static final By CONNECTED_CARD = AppiumBy.xpath(
-            "//android.view.ViewGroup[contains(@content-desc,'Connected via Bluetooth')]");
+            "//android.view.ViewGroup[contains(@content-desc,'Connected via Bluetooth') or contains(@content-desc,', Connected,')]");
+    // ("<name>, <serial>, Connected, <battery>%, ● Active" since app 1.0.8; "…, Connected via Bluetooth, …" before)
     private static final By SERIAL_VALUE = AppiumBy.xpath(
             "//android.widget.TextView[@text='Serial Number']/following::android.widget.TextView[1]");
     private static final By STORAGE = AppiumBy.xpath("//android.view.ViewGroup[contains(@content-desc,'Storage')]");
     private static final By STORAGE_TITLE = text("Device Storage");
     private static final By FILE_ROWS = AppiumBy.androidUIAutomator(
-            "new UiSelector().descriptionMatches(\"^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.mp3.*\")");
+            "new UiSelector().descriptionMatches(\"^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.(mp3|m4a).*\")");
     private static final By DELETE_FILE_POP_UP = text("Delete file?");
 
     /** My Devices → the connected device's details. */

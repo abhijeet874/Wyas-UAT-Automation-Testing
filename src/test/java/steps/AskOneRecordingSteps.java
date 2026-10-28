@@ -19,7 +19,7 @@ public class AskOneRecordingSteps {
 
     @When("I ask the recording {string}")
     public void iAskTheRecording(String text) {
-        question = text;
+        question = AskOneChatSteps.tagged(text); // unique tag first, so clean-up can delete this chat afterwards
         page.openAskOneTab();
         page.ask(question);
         answer = page.waitForAnswer(question, ANSWER_WAIT_SECONDS);

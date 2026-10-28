@@ -66,8 +66,12 @@ public class RecordingLongPage extends BasePage {
         if (!isAppInFront()) {
             bringAppToFront();
         }
-        if (!appears(text("New Recording"), 10)) {
-            throw new IllegalStateException("The recording screen did not come back. On screen: " + describeScreen());
+        // App 1.0.8 comes back on Home with a live "Recording, <n>s" card instead of the recorder screen
+        try {
+            waitForFirstOf(10, text("New Recording"), descStartsWith("Recording, "));
+        } catch (org.openqa.selenium.TimeoutException e) {
+            throw new IllegalStateException("Neither the recording screen nor the live Recording card came back. "
+                    + "On screen: " + describeScreen());
         }
     }
 }

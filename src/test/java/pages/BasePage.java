@@ -188,9 +188,10 @@ public abstract class BasePage {
     protected void setTickBox(By box, boolean wanted, String name) {
         org.openqa.selenium.Rectangle r = waitForVisible(box).getRect();
         boolean ticked = isFilled(r);
-        for (int attempt = 0; attempt < 2 && ticked != wanted; attempt++) {
+        // a tap is sometimes lost on a busy pop-up: up to 3 tries, with time for the tick to be drawn
+        for (int attempt = 0; attempt < 3 && ticked != wanted; attempt++) {
             driver.executeScript("mobile: clickGesture", java.util.Map.of("x", r.x + r.width / 2, "y", r.y + r.height / 2));
-            pause(800);
+            pause(1200);
             ticked = isFilled(r);
         }
         if (ticked != wanted) {

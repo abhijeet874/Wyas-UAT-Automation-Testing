@@ -42,9 +42,9 @@ public class ImportFileSteps {
         data.recordingsToDelete.add(data.importedName);
 
         data.importedLabel = home.waitForNewRecording(before, APPEAR_WAIT_SECONDS);
-        java.util.regex.Matcher end = java.util.regex.Pattern.compile("(, [0-9:]+ (?:sec|min), [^,]+)").matcher(data.importedLabel);
-        if (end.find()) {
-            data.importedLabelEnd = end.group(1);
+        String end = utils.RecordingLabel.end(data.importedLabel);
+        if (end != null) {
+            data.importedLabelEnd = end;
             data.recordingsToDelete.add(data.importedLabelEnd);
         }
     }
@@ -61,9 +61,8 @@ public class ImportFileSteps {
     @Then("its length on the card is about {int} seconds")
     public void itsLengthIsAbout(int seconds) {
         String label = ScenarioData.get().importedLabel;
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile(", (\\d+) sec,").matcher(label);
-        Assert.assertTrue(m.find(), "No length in seconds on the card: " + label);
-        int shown = Integer.parseInt(m.group(1));
+        int shown = utils.RecordingLabel.seconds(label);
+        Assert.assertTrue(shown >= 0, "No length in seconds on the card: " + label);
         Assert.assertTrue(Math.abs(shown - seconds) <= 2, "Card shows " + shown + " s, the file is about " + seconds + " s");
     }
 

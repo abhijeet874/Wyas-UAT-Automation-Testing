@@ -55,9 +55,9 @@ public class RecordingLongSteps {
         recorder.stopAndWaitForImport();
         ScenarioData data = ScenarioData.get();
         data.importedLabel = recorder.waitForNewRecording(before, 180);
-        Matcher end = Pattern.compile("(, [0-9:]+ (?:sec|min), [^,]+)").matcher(data.importedLabel);
-        if (end.find()) {
-            data.importedLabelEnd = end.group(1);
+        String end = utils.RecordingLabel.end(data.importedLabel);
+        if (end != null) {
+            data.importedLabelEnd = end;
             data.recordingsToDelete.add(data.importedLabelEnd);
         }
     }
@@ -65,9 +65,8 @@ public class RecordingLongSteps {
     @Then("the saved recording is at least {int} seconds long")
     public void savedLengthAtLeast(int seconds) {
         String label = ScenarioData.get().importedLabel;
-        Matcher sec = Pattern.compile(", (\\d+) sec,").matcher(label);
-        Matcher min = Pattern.compile(", (\\d+):(\\d+) min,").matcher(label);
-        int length = sec.find() ? Integer.parseInt(sec.group(1))
+        Matcher min = Pattern.compile(", (\\d+):(\\d+)\\W*min").matcher(label);
+        int length = utils.RecordingLabel.seconds(label) >= 0 ? utils.RecordingLabel.seconds(label)
                 : min.find() ? Integer.parseInt(min.group(1)) * 60 + Integer.parseInt(min.group(2)) : -1;
         Assert.assertTrue(length >= seconds, "Saved length " + length + " s is less than " + seconds + " s: " + label);
     }

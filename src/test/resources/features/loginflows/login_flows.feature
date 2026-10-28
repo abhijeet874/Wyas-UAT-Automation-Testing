@@ -1,29 +1,30 @@
 @login-flows
-Feature: Login flows - welcome screens, log out, staying logged in, Forgot Password
+Feature: Login flows - sign-in screens, log out, staying logged in, Forgot Password
   The screens before login, logging out, the session surviving an app restart, and resetting a forgotten
   password. The password is reset on a NEW account made with a temporary email (its inbox can be read),
   never on the test account. At the end the test account is logged back in.
 
-  Scenario: Welcome screen shows Get Started
-    Given I am logged out on the Welcome screen
-    Then the Welcome screen shows Get Started
+  # App 1.0.8 removed the Welcome screen ("Get Started"): logged out, the app opens on the sign-in options.
+
+  Scenario: Logged out, the app opens on the sign-in options
+    Given I am logged out on the start screen
+    When I close and reopen the app while logged out
+    Then the sign-in options are shown
 
   Scenario: Sign-in options show Google, Microsoft, Apple and Email
-    Given I am logged out on the Welcome screen
-    When I tap Get Started
-    Then the sign-in options "Connect with Google, Connect with Microsoft, Connect with Apple, Continue with Email" are shown
+    Given I am logged out on the start screen
+    Then the sign-in options "Continue with Google, Continue with Microsoft, Continue with Apple, Continue with Email" are shown
 
   Scenario: Back from the email form returns to sign-in options
-    Given I am logged out on the Welcome screen
-    When I tap Get Started
-    And I open Continue with Email and go back
+    Given I am logged out on the start screen
+    When I open Continue with Email and go back
     Then the sign-in options screen is shown again
 
   Scenario: Log out from My Profile
     Given the test account is on Home
     When I log out from My Profile
-    Then the Welcome screen shows Get Started
-    And the app is still on the Welcome screen after a relaunch
+    Then the sign-in options are shown
+    And the app is still logged out after a relaunch
 
   Scenario: User stays logged in after the app is restarted
     Given the test account is on Home

@@ -84,7 +84,7 @@ public class CreateAccountSteps {
         page().enterOtp(inbox.waitForOtp(OTP_MAIL_SUBJECT, OTP_WAIT_SECONDS));
     }
 
-    @When("I answer the 4 onboarding questions and skip the device setup")
+    @When("I go through the onboarding choosing Device & Recording and skip the setup steps")
     public void iCompleteOnboarding() {
         Assert.assertTrue(page().isOnboardingShown(), "Onboarding did not start after OTP");
         page().completeOnboarding(ONBOARDING_ANSWERS);

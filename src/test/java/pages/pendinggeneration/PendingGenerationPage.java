@@ -20,7 +20,9 @@ public class PendingGenerationPage extends BasePage {
     private static final By CARD = descStartsWith("Pending Generation, ");
     private static final By GENERATE_ALL = desc("Generate All");
     private static final By WAITING_CARDS = AppiumBy.androidUIAutomator(
-            "new UiSelector().clickable(true).descriptionMatches(\".*, Tap to Generate$\")");
+            // "<name>, <length>, <time>, Tap to Generate" (before 1.0.8) or a plain recording card
+            // "<name>, Note · 3:26 PM, 29 sec" (1.0.8); a card being summarised starts with "Summarizing..."
+            "new UiSelector().clickable(true).descriptionMatches(\"^(?!Summarizing).*(, Tap to Generate|sec|min)$\")");
     private static final By SUMMARY_GENERATED = text("Summary Generated");
     private static final By GENERATED_FOR = textStartsWith("A summary has been generated for");
     private static final By GOT_IT = desc("Got it");
@@ -57,8 +59,7 @@ public class PendingGenerationPage extends BasePage {
 
     public void tapToGenerate(String name) {
         Log.info("Tap to Generate on " + name + " (uses AI tokens)");
-        tap(AppiumBy.xpath("//android.view.ViewGroup[starts-with(@content-desc,'" + name + ", ') "
-                + "and contains(@content-desc,'Tap to Generate')]"));
+        tap(AppiumBy.xpath("//android.view.ViewGroup[starts-with(@content-desc,'" + name + ", ')]"));
     }
 
     public void generateAll() {

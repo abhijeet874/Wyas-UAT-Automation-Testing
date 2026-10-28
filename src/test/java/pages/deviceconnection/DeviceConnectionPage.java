@@ -21,12 +21,13 @@ public class DeviceConnectionPage extends BasePage {
 
     private static final By HOME_TAB = desc("Home");
     private static final By CONNECTED_CARD = AppiumBy.xpath(
-            "//android.view.ViewGroup[contains(@content-desc,'Connected via Bluetooth')]");
+            "//android.view.ViewGroup[contains(@content-desc,'Connected via Bluetooth') or contains(@content-desc,', Connected,')]");
+    // ("<name>, <serial>, Connected, <battery>%, ● Active" since app 1.0.8; "…, Connected via Bluetooth, …" before)
     private static final By DEVICE_INFORMATION = text("Device Information");
     private static final By DISCONNECT_DEVICE = desc("Disconnect Device");
     private static final By CONNECT_DEVICE = desc("Connect Device");
     private static final By NOT_CONNECTED = text("Not Connected");
-    private static final By CONNECTED_VIA_BT = text("Connected via Bluetooth");
+    private static final By CONNECTED_VIA_BT = AppiumBy.xpath("//android.widget.TextView[@text='Connected via Bluetooth' or @text='Connected']");
     private static final By HIDE_SWITCH = className("android.widget.Switch");
 
     /** My Devices → the connected device's details. */
@@ -94,13 +95,17 @@ public class DeviceConnectionPage extends BasePage {
 
     /** Home chip shows the device with its battery: "<name>, <n>%". */
     public boolean homeShowsConnected(String name, int seconds) {
-        return appears(AppiumBy.xpath("//android.view.ViewGroup[starts-with(@content-desc,'" + name + ", ') "
-                + "and substring(@content-desc, string-length(@content-desc)) = '%']"), seconds);
+        // "<name>, Connected" (app 1.0.8) or "<name>, <battery>%" (before)
+        return appears(AppiumBy.xpath("//*[@content-desc='" + name + ", Connected' or (starts-with(@content-desc,'" + name
+                + ", ') and substring(@content-desc, string-length(@content-desc)) = '%')]"), seconds);
     }
 
     /** Home shows the device's name without a battery level, and a `Connect` button. */
     public boolean homeShowsDisconnected(String name) {
-        return appears(desc("Connect"), 10) && isVisible(desc(name));
+        // "<name>, Not connected" + "Connect your Oneverse" (app 1.0.8) or "<name>" + "Connect" (before)
+        return appears(AppiumBy.xpath("//*[@content-desc='" + name + ", Not connected' or @content-desc='Connect your Oneverse' "
+                + "or @content-desc='Connect']"), 10)
+                && (isVisible(desc(name + ", Not connected")) || isVisible(desc(name)));
     }
 
     public boolean isHideDeviceOn() {

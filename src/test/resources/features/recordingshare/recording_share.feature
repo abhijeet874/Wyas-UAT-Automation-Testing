@@ -10,8 +10,14 @@ Feature: Recording share - audio, link, transcript
     Given I have made a 5-second test recording
     When I open that recording
     And I share its audio
-    Then the Android share sheet offers the file "<title>.mp3"
-    When I share its link
+    Then the Android share sheet offers the file "<title>.m4a"
+
+  # App 1.0.8 removed "Share Link" (Share offers only "Share Audio"). The user confirmed this is a bug (27 Oct), so
+  # this scenario fails until the option is back.
+  Scenario: Share a recording link
+    Given I have made a 5-second test recording
+    When I open that recording
+    And I share its link
     Then the Android share sheet offers a link starting with "https://app.oneverse.io/share/"
 
   Scenario: Share the transcript

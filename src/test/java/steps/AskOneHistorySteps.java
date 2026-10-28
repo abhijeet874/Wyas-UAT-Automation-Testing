@@ -57,7 +57,8 @@ public class AskOneHistorySteps {
 
     @Then("an empty chat opens and the earlier chat stays in Chat History")
     public void emptyChatOpens() {
-        Assert.assertTrue(page.isOnScreen("Send a message to start the conversation"),
+        // app 1.0.8 shows the greeting ("Good afternoon, <name>…") for a new chat; older builds a hint text
+        Assert.assertTrue(page.isOnScreen("Send a message to start the conversation") || page.isGreetingShown(),
                 "The new chat is not empty. On screen: " + page.describeScreen());
         Assert.assertFalse(page.isTextContainingShown(AskOneChatSteps.CHAT_TAG.get()), "The earlier question is still on screen");
         page.openHistory();

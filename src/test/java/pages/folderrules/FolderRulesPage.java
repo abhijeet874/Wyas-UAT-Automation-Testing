@@ -19,14 +19,14 @@ import java.util.regex.Pattern;
  */
 public class FolderRulesPage extends BasePage {
 
-    private static final By FOLDER_TAB = desc("Folder");
-    private static final By NEW = desc("New");
+    private static final By FOLDER_TAB = AppiumBy.xpath("//android.view.View[@content-desc='Folders']"); // bottom tab (a Search chip is also "Folders")
+    private static final By NEW = AppiumBy.xpath("//*[@content-desc='New folder' or @content-desc='New']"); // floating "New folder" since app 1.0.8
     private static final By NO_FOLDERS_YET = text("No Folders Yet");
-    private static final By NEW_FOLDER_BUTTON = desc("New Folder");
-    private static final By COUNT_LINE = AppiumBy.androidUIAutomator("new UiSelector().textMatches(\"^\\d+ Folders?$\")");
-    private static final By POP_UP = descStartsWith("New Folder, Folder Color");
+    private static final By NEW_FOLDER_BUTTON = AppiumBy.xpath("//*[@content-desc='New Folder' or @content-desc='New folder']");
+    private static final By COUNT_LINE = AppiumBy.androidUIAutomator("new UiSelector().textMatches(\"^\\d+ [Ff]olders?( · .*)?$\")"); // "1 folder · 0 recordings" since 1.0.8
+    private static final By POP_UP = AppiumBy.xpath("//*[starts-with(@content-desc,'New folder, ') or starts-with(@content-desc,'New Folder, Folder Color')]");
     private static final By NAME_FIELD = className("android.widget.EditText");
-    private static final By CREATE = desc("Create");
+    private static final By CREATE = AppiumBy.xpath("(//*[@content-desc='Create folder' or @content-desc='Create'])[last()]");
     private static final By CANCEL = desc("Cancel");
 
     public void openFoldersTab() {
@@ -61,7 +61,7 @@ public class FolderRulesPage extends BasePage {
     }
 
     public boolean isNewFolderButtonShown() {
-        return isVisible(NEW_FOLDER_BUTTON);
+        return appears(NEW_FOLDER_BUTTON, 5);
     }
 
     /** New → (types the name, if any) → Create. The pop-up may stay open if the name is refused. */
@@ -85,14 +85,20 @@ public class FolderRulesPage extends BasePage {
     }
 
     public void cancelPopUp() {
-        tap(CANCEL);
-        disappears(POP_UP, 5);
+        if (isVisible(CANCEL)) {
+            tap(CANCEL);
+        }
+        for (int i = 0; i < 3 && isVisible(POP_UP); i++) {
+            driver.navigate().back(); // no Cancel since app 1.0.8; the first Back may only hide the keyboard
+            disappears(POP_UP, 2);
+        }
     }
 
     /** Number of folder cards whose name is exactly this (any letter case is a different name to the test). */
     public int cardsNamed(String name) {
-        By cards = AppiumBy.xpath("//android.view.ViewGroup[starts-with(@content-desc,'" + name + ", ') "
-                + "and (contains(@content-desc,' item'))]");
+        // folder cards: "<name>, 0 recordings" Buttons since app 1.0.8 ("<name>, 0 items" ViewGroups before)
+        By cards = AppiumBy.xpath("//*[starts-with(@content-desc,'" + name + ", ') "
+                + "and (contains(@content-desc,' item') or contains(@content-desc,' recording'))]");
         appears(cards, 10);
         return driver.findElements(cards).size();
     }

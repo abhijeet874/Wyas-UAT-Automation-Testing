@@ -34,9 +34,9 @@ public class CommonSteps {
         page.keepRecording(seconds);
         page.stopAndWaitForImport();
         data.importedLabel = page.waitForNewRecording(before, 120, startedAt);
-        java.util.regex.Matcher end = java.util.regex.Pattern.compile("(, [0-9:]+ (?:sec|min), [^,]+)").matcher(data.importedLabel);
-        if (end.find()) {
-            data.importedLabelEnd = end.group(1);
+        String end = utils.RecordingLabel.end(data.importedLabel);
+        if (end != null) {
+            data.importedLabelEnd = end;
             data.recordingsToDelete.add(data.importedLabelEnd);
         }
         data.importedName = data.importedLabel.substring(0, data.importedLabel.indexOf(", "));

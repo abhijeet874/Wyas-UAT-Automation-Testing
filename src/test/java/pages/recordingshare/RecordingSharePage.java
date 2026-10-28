@@ -51,8 +51,15 @@ public class RecordingSharePage extends BasePage {
             return texts;
         }
         String sheet = frontApp();
-        for (WebElement e : driver.findElements(AppiumBy.xpath("//*[@package='" + sheet + "' and string-length(@text) > 0]"))) {
-            texts.add(e.getText());
+        // The sheet can still be drawing when it comes to the front: read again for up to 10 s until it shows text
+        long until = System.currentTimeMillis() + 10_000;
+        while (texts.isEmpty() && System.currentTimeMillis() < until) {
+            for (WebElement e : driver.findElements(AppiumBy.xpath("//*[@package='" + sheet + "' and string-length(@text) > 0]"))) {
+                texts.add(e.getText());
+            }
+            if (texts.isEmpty()) {
+                pause(1000);
+            }
         }
         Log.info("Share sheet (" + sheet + "): " + texts);
         return texts;

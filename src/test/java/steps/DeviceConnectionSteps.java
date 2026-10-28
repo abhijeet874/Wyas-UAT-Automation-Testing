@@ -55,7 +55,7 @@ public class DeviceConnectionSteps {
         page.backToMyDevices();
         String card = page.myDevicesCard(device.serial());
         Assert.assertTrue(card.contains("Not Connected"), "My Devices card after disconnecting: " + card);
-        Assert.assertFalse(card.contains("Connected via Bluetooth"), "My Devices still says connected: " + card);
+        Assert.assertFalse(card.contains("Connected via Bluetooth") || card.contains(", Connected,"), "My Devices still says connected: " + card);
     }
 
     @Then("Home shows the device without its battery and a Connect button")

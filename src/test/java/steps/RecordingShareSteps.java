@@ -33,8 +33,11 @@ public class RecordingShareSteps {
     @Then("the Android share sheet offers the file {string}")
     public void sheetOffersFile(String fileTemplate) {
         String file = fileTemplate.replace("<title>", title);
+        // the audio is ".m4a" since app 1.0.8 (".mp3" before): accept either
+        String base = file.replaceFirst("\\.(mp3|m4a)$", "");
         Assert.assertFalse(sheet.isEmpty(), "The Android share sheet did not open");
-        Assert.assertTrue(sheet.stream().anyMatch(t -> t.contains(file)), "Share sheet does not offer " + file + ": " + sheet);
+        Assert.assertTrue(sheet.stream().anyMatch(t -> t.contains(base + ".mp3") || t.contains(base + ".m4a")),
+                "Share sheet does not offer " + base + ".m4a/.mp3: " + sheet);
         page.closeShareSheet();
     }
 

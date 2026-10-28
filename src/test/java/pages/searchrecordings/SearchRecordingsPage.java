@@ -32,16 +32,18 @@ public class SearchRecordingsPage extends BasePage {
 
     public static final String PLACEHOLDER = "Enter search term...";
 
-    private static final By SEARCH_TAB = desc("Search");
+    private static final By SEARCH_TAB = desc("Search"); // round button top right on Home since app 1.0.8 (was a tab)
     private static final By INPUT = className("android.widget.EditText");
 
     public void openSearchTab() {
         // Right after a relaunch Home can ignore the first tap on a tab: tap again if needed
-        for (int attempt = 0; attempt < 3 && !isVisible(INPUT); attempt++) {
+        // (Home itself has a "Search recordings" box since app 1.0.8, so the Search screen is recognised by its chips)
+        By searchScreen = desc("Transcriptions");
+        for (int attempt = 0; attempt < 3 && !isVisible(searchScreen); attempt++) {
             tap(SEARCH_TAB);
-            appears(INPUT, 5);
+            appears(searchScreen, 5);
         }
-        if (!appears(desc("Recordings"), 10)) {
+        if (!appears(searchScreen, 10)) {
             throw new IllegalStateException("The Search tab did not open. On screen: " + describeScreen());
         }
         dismissTipIfShown();
@@ -78,17 +80,20 @@ public class SearchRecordingsPage extends BasePage {
         try {
             BufferedImage image = ImageIO.read(new ByteArrayInputStream(driver.getScreenshotAs(OutputType.BYTES)));
             double scale = (double) image.getWidth() / driver.manage().window().getSize().width;
-            long sum = 0;
+            // share of dark pixels inside the chip (away from the rounded ends): a selected chip is mostly grey,
+            // its white label is only a small part; an unselected chip is almost all light
+            int dark = 0;
             int count = 0;
-            // sample a band inside the chip, left of its label, away from the rounded ends
-            for (int x = r.x + r.height / 2; x < r.x + r.height; x += 2) {
-                for (int y = r.y + r.height / 3; y < r.y + r.height * 2 / 3; y += 2) {
+            for (int x = r.x + r.height / 2; x < r.x + r.width - r.height / 2; x += 3) {
+                for (int y = r.y + r.height / 4; y < r.y + r.height * 3 / 4; y += 3) {
                     int rgb = image.getRGB((int) (x * scale), (int) (y * scale));
-                    sum += ((rgb >> 16 & 0xff) + (rgb >> 8 & 0xff) + (rgb & 0xff)) / 3;
+                    if (((rgb >> 16 & 0xff) + (rgb >> 8 & 0xff) + (rgb & 0xff)) / 3 < 170) {
+                        dark++;
+                    }
                     count++;
                 }
             }
-            return count > 0 && sum / count < 170;
+            return count > 0 && dark * 100 / count > 40;
         } catch (IOException e) {
             return false;
         }

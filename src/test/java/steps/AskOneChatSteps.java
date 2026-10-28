@@ -78,7 +78,7 @@ public class AskOneChatSteps {
     }
 
     /** Deletes the chat this scenario made (active or archived). Runs before Hooks.stopApp. */
-    @After(value = "@ask-one-chat or @ask-one-history", order = 30000)
+    @After(value = "@ask-one-chat or @ask-one-history or @ask-one-recording", order = 30000)
     public void deleteTestChat() {
         String tag = CHAT_TAG.get();
         CHAT_TAG.remove();

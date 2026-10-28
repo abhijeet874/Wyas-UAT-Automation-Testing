@@ -3,6 +3,7 @@ package pages.importfile;
 import driver.DriverManager;
 import io.appium.java_client.AppiumBy;
 import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
 import pages.BasePage;
 import utils.Adb;
 import utils.Log;
@@ -22,10 +23,10 @@ public class ImportFilePage extends BasePage {
 
     private static final String PHONE_FOLDER = "/sdcard/Download/";
 
-    private static final By RECORDING_TAB = desc("Recording");
+    private static final By RECORDING_TAB = desc("Record or import"); // floating button since app 1.0.8
     private static final By IMPORT_FILE = desc("Import File");
     // Android file picker (DocumentsUI; the package name differs between phones, so it is not used)
-    private static final By PICKER_SEARCH = desc("Search");
+    private static final By PICKER_SEARCH = AppiumBy.xpath("//*[@content-desc='Search' and not(@package='com.fastor7.one')]"); // the picker's, not Oneverse's own Search (app 1.0.8)
     private static final By PICKER_QUERY = className("android.widget.AutoCompleteTextView");
     private static final By UPLOAD_COMPLETE = text("Upload Complete");
     private static final By GOT_IT = desc("Got it");
@@ -70,7 +71,16 @@ public class ImportFilePage extends BasePage {
         waitForVisible(PICKER_QUERY).sendKeys(baseName);
         driver.executeScript("mobile: performEditorAction", java.util.Map.of("action", "search"));
         By result = AppiumBy.xpath("//android.widget.TextView[starts-with(@text,'" + baseName + "')]");
-        if (!appears(result, 15)) {
+        // The picker remembers its last folder; in some folders the keyboard's search action does nothing, and a
+        // file copied a moment ago can take a few seconds to reach the picker's search index: search again
+        for (int attempt = 0; attempt < 5 && !appears(result, 6); attempt++) {
+            Log.info("File not in the picker's search results yet, searching again");
+            WebElement box = waitForVisible(PICKER_QUERY);
+            box.clear();
+            box.sendKeys(baseName);
+            driver.executeScript("mobile: pressKey", java.util.Map.of("keycode", 66));
+        }
+        if (!appears(result, 10)) {
             throw new IllegalStateException("The file " + baseName + " was not found in the file picker. "
                     + "On screen: " + describeScreen());
         }

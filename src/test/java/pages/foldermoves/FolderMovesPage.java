@@ -29,38 +29,42 @@ import java.util.Map;
 public class FolderMovesPage extends BasePage {
 
     private static final By HOME_TAB = desc("Home");
-    private static final By FOLDER_TAB = desc("Folder");
-    private static final By NEW = desc("New");
-    private static final By MOVE_OR_DROP = desc("Move or Drop File");
+    private static final By FOLDER_TAB = AppiumBy.xpath("//android.view.View[@content-desc='Folders']"); // bottom tab (a Search chip is also "Folders")
+    private static final By NEW = AppiumBy.xpath("//*[@content-desc='New folder' or @content-desc='New']"); // floating "New folder" since app 1.0.8
+    private static final By MOVE_OR_DROP = desc("Move"); // "Move or Drop File" before app 1.0.8
     private static final By MOVE_SHEET = text("Move to Folder");
     private static final By MOVE = desc("Move");
     private static final By SELECTED = AppiumBy.androidUIAutomator("new UiSelector().textMatches(\"\\d+ files? selected\")");
     private static final By FILE_COUNT = AppiumBy.androidUIAutomator("new UiSelector().textMatches(\"^\\d+ files?$\")");
     private static final By SEARCH_BOX = className("android.widget.EditText");
     private static final By NO_MATCH = text("No Recordings Match");
-    private static final By POP_UP = descStartsWith("New Folder, Folder Color");
+    private static final By POP_UP = AppiumBy.xpath("//*[starts-with(@content-desc,'New folder, ') or starts-with(@content-desc,'New Folder, Folder Color')]");
     private static final By NAME_FIELD = className("android.widget.EditText");
-    private static final By CREATE = desc("Create");
-    private static final By COLOUR_CIRCLES = AppiumBy.xpath("//android.view.ViewGroup[starts-with(@content-desc,"
-            + "'New Folder, Folder Color')]//android.view.ViewGroup[@clickable='true' and "
+    private static final By CREATE = AppiumBy.xpath("(//*[@content-desc='Create folder' or @content-desc='Create'])[last()]");
+    // App 1.0.8: labelled RadioButtons (Red, Orange (default), Yellow, Green, Blue, Purple, Pink, Grey);
+    // older builds: 9 unlabeled circles
+    private static final By COLOUR_CIRCLES = AppiumBy.xpath("//android.widget.RadioButton | //android.view.ViewGroup["
+            + "starts-with(@content-desc,'New Folder, Folder Color')]//android.view.ViewGroup[@clickable='true' and "
             + "(not(@content-desc) or @content-desc='')]");
 
     /** A folder in the Move to Folder sheet or on the Folders tab ("<name>, 1 item"), not a Home recording card. */
     private static By folderEntry(String name) {
-        return AppiumBy.xpath("//android.view.ViewGroup[starts-with(@content-desc,'" + name + ", ') and "
-                + "contains(@content-desc,' item') and not(contains(@content-desc,' sec,')) "
-                + "and not(contains(@content-desc,' min,'))]");
+        return AppiumBy.xpath("//*[(self::android.view.ViewGroup or self::android.widget.Button) and starts-with(@content-desc,'" + name + ", ') and "
+                + "(contains(@content-desc,' item') or contains(@content-desc,' recording')) and not(contains(@content-desc,'sec')) "
+                + "and not(contains(@content-desc,' min'))]");
     }
 
     private static By folderMenu(String folderName) {
-        return AppiumBy.xpath("//android.view.ViewGroup[@content-desc='" + folderName + "']"
-                + "/android.view.ViewGroup[@clickable='true'][last()]");
+        // "Folder actions" since app 1.0.8 (an unlabeled ⋮ before)
+        // with a file selected the button is "Selection actions" (app 1.0.8)
+        return AppiumBy.xpath("//*[@content-desc='Selection actions' or @content-desc='Folder actions'] | //android.view.ViewGroup[@content-desc='" + folderName
+                + "']/android.view.ViewGroup[@clickable='true'][last()]");
     }
 
     private void longPress(By locator) {
         WebElement card = waitForVisible(locator);
         driver.executeScript("mobile: longClickGesture",
-                Map.of("elementId", ((org.openqa.selenium.remote.RemoteWebElement) card).getId(), "duration", 1200));
+                Map.of("elementId", ((org.openqa.selenium.remote.RemoteWebElement) card).getId(), "duration", 2500));
     }
 
     private void pickInMoveSheet(String folderName) {
@@ -93,7 +97,8 @@ public class FolderMovesPage extends BasePage {
 
     /** Inside the open folder: long-press the recording → ⋮ → the given menu item. */
     private void selectAndChoose(String folderName, String recordingName, String menuItem) {
-        longPress(AppiumBy.xpath("//android.view.ViewGroup[contains(@content-desc,', " + recordingName + ", ')]"));
+        longPress(AppiumBy.xpath("//android.view.ViewGroup[starts-with(@content-desc,'" + recordingName + ", ') "
+                + "or contains(@content-desc,', " + recordingName + ", ')]"));
         if (!appears(SELECTED, 5)) {
             throw new IllegalStateException("Long-press did not select " + recordingName + ". On screen: " + describeScreen());
         }
@@ -116,9 +121,10 @@ public class FolderMovesPage extends BasePage {
         appears(FILE_COUNT, 10);
     }
 
-    /** True when the folder screen's moved-to list has this recording (labels "29 sec, <name>, <date>, <time>"). */
+    /** True when the folder screen's moved-to list has this recording (labels "<name>, Note · 2:53 PM, 29 sec" since app 1.0.8, "29 sec, <name>, <date>, <time>" before). */
     public boolean folderShows(String recordingName) {
-        return appears(AppiumBy.xpath("//android.view.ViewGroup[contains(@content-desc,', " + recordingName + ", ')]"), 10);
+        return appears(AppiumBy.xpath("//android.view.ViewGroup[starts-with(@content-desc,'" + recordingName + ", ') "
+                + "or contains(@content-desc,', " + recordingName + ", ')]"), 10);
     }
 
     public void searchInFolder(String term) {

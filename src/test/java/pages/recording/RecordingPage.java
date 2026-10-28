@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
  */
 public class RecordingPage extends BasePage {
 
-    private static final By RECORDING_TAB = desc("Recording");
+    private static final By RECORDING_TAB = desc("Record or import"); // floating button since app 1.0.8
     private static final By START_NEW_RECORDING = desc("Start New Recording");
     private static final By OVERLAY_NOT_NOW = desc("Not now"); // "Allow OneVerse to show over other apps?"
     private static final By NEW_RECORDING_TITLE = text("New Recording");
@@ -31,10 +31,17 @@ public class RecordingPage extends BasePage {
     private static final String CONTROL = "//android.widget.TextView[@text='Recording' or @text='Paused']"
             + "/following-sibling::android.view.ViewGroup[@clickable='true'][%d]";
     private static final By IMPORTING = textStartsWith("Importing");
+    // App 1.0.8 Home cards while recording / after stopping: "Recording, 50s" (pause, stop), "Stopping..., 1m 14s",
+    // "Importing, 1, of, 1, View >"
+    private static final By LIVE_CARD = descStartsWith("Recording, ");
+    private static final By LIVE_CARD_STOP = AppiumBy.xpath(
+            "(//android.view.ViewGroup[starts-with(@content-desc,'Recording, ')]/android.view.ViewGroup[@clickable='true'])[2]");
+    private static final By BUSY_CARD = AppiumBy.xpath(
+            "//*[starts-with(@content-desc,'Stopping') or starts-with(@content-desc,'Importing,')]");
     private static final By HOME_TAB = desc("Home");
-    // Recording cards on Home: "13 Oct 26  5:01 PM, 41 sec, 5:01 PM" / "…, 02:57 min, …"
+    // Recording cards on Home: "oneverse_x, Note · 2:53 PM, 29 sec" (app 1.0.8) / "13 Oct 26  5:01 PM, 41 sec, 5:01 PM" (1.0.6)
     private static final By RECORDING_CARD = AppiumBy.androidUIAutomator(
-            "new UiSelector().clickable(true).descriptionMatches(\".*, [0-9:]+ (sec|min), .*\")");
+            "new UiSelector().clickable(true).descriptionMatches(\".*, [0-9:]+.?(sec|min).*\")");
     private static final By PENDING_GENERATION_CARD = descStartsWith("Pending Generation, ");
     private static final By FILE_SELECTED = textMatches("\\d+ files? selected");
     private static final By DELETE_DIALOG = text("Delete Recording?");
@@ -53,6 +60,14 @@ public class RecordingPage extends BasePage {
     /** Labels of all recording cards currently on Home (top of the list only; enough for new ones). */
     public Set<String> recordingLabels() {
         waitForVisible(HOME_TAB);
+        // App 1.0.8 loads the cards a few seconds after Home: wait for them unless the list is really empty
+        if (driver.findElements(RECORDING_CARD).isEmpty()) {
+            try {
+                waitForFirstOf(10, RECORDING_CARD, text("No Recordings Yet!"));
+            } catch (org.openqa.selenium.TimeoutException e) {
+                // nothing loaded: the caller decides what that means
+            }
+        }
         Set<String> labels = new java.util.LinkedHashSet<>();
         for (WebElement card : driver.findElements(RECORDING_CARD)) {
             labels.add(card.getAttribute("content-desc"));
@@ -63,7 +78,7 @@ public class RecordingPage extends BasePage {
     /** The number on the "Pending Generation" card, e.g. 2 for "Pending Generation, 02, Recordings, View >". */
     public int pendingGenerationCount() {
         String label = waitForVisible(PENDING_GENERATION_CARD).getAttribute("content-desc");
-        Matcher m = Pattern.compile("Pending Generation, (\\d+),").matcher(label);
+        Matcher m = Pattern.compile("Pending Generation, (\\d+)").matcher(label);
         if (!m.find()) {
             throw new IllegalStateException("Could not read the Pending Generation count from: " + label);
         }
@@ -126,12 +141,10 @@ public class RecordingPage extends BasePage {
 
     /** True when the card's time (label end ", 3:49 PM") lies between the two times (same day assumed). */
     static boolean madeBetween(String label, java.time.LocalTime from, java.time.LocalTime to) {
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile(", (\\d{1,2}:\\d{2})[\\s\\u00A0\\u202F]*([AaPp][Mm])[\\s\\u00A0\\u202F]*$").matcher(label);
-        if (!m.find()) {
+        java.time.LocalTime time = utils.RecordingLabel.time(label);
+        if (time == null) {
             return false;
         }
-        java.time.LocalTime time = java.time.LocalTime.parse(m.group(1) + " " + m.group(2).toUpperCase(),
-                java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH));
         java.time.LocalTime fromMinute = from.withSecond(0).withNano(0);
         if (fromMinute.isAfter(to)) { // the window crosses midnight
             return !time.isBefore(fromMinute) || !time.isAfter(to);
@@ -160,14 +173,20 @@ public class RecordingPage extends BasePage {
     public void openNewRecording() {
         dismissTipIfShown();
         Log.info("Opening Recording tab → Start New Recording");
-        // Right after a relaunch the tab can ignore the first tap: open the menu, then the recorder, retrying once
-        for (int attempt = 0; attempt < 2 && !isVisible(START_NEW_RECORDING); attempt++) {
-            tap(RECORDING_TAB);
-            appears(START_NEW_RECORDING, 5);
-        }
-        tap(START_NEW_RECORDING);
-        if (!appears(NEW_RECORDING_TITLE, 6) && !isVisible(OVERLAY_NOT_NOW) && isVisible(START_NEW_RECORDING)) {
-            tap(START_NEW_RECORDING);
+        // Right after a relaunch (and on app 1.0.8 with the device connected) a tap on the menu or on "Start New
+        // Recording" is sometimes lost: open the menu and the recorder again until the recorder shows, 3 tries
+        for (int attempt = 0; attempt < 3 && !isVisible(NEW_RECORDING_TITLE) && !isVisible(OVERLAY_NOT_NOW); attempt++) {
+            if (!isVisible(START_NEW_RECORDING)) {
+                tap(RECORDING_TAB);
+                appears(START_NEW_RECORDING, 5);
+            }
+            if (isVisible(START_NEW_RECORDING)) {
+                tap(START_NEW_RECORDING);
+            }
+            waitForFirstOrNothing(8, NEW_RECORDING_TITLE, OVERLAY_NOT_NOW);
+            if (!isVisible(NEW_RECORDING_TITLE) && !isVisible(OVERLAY_NOT_NOW)) {
+                Log.info("The recorder did not open, trying again (" + (attempt + 1) + "/3)");
+            }
         }
         if (appears(OVERLAY_NOT_NOW, 4)) {
             Log.info("Skipping the 'show over other apps' prompt");
@@ -212,18 +231,44 @@ public class RecordingPage extends BasePage {
     /** Stops the recording and waits until the app has imported it and is back on Home. */
     public void stopAndWaitForImport() {
         Log.info("Stopping the recording");
-        tap(AppiumBy.xpath(String.format(CONTROL, 2)));
+        By recorderStop = AppiumBy.xpath(String.format(CONTROL, 2));
+        if (!isVisible(recorderStop) && isVisible(LIVE_CARD)) {
+            // App 1.0.8: back from the background the app shows Home with a live "Recording, 50s" card (pause, stop)
+            Log.info("Stopping from the live Recording card on Home");
+            tap(LIVE_CARD_STOP);
+        } else {
+            tap(recorderStop);
+        }
         appears(IMPORTING, 10);
         long end = System.currentTimeMillis() + 120_000;
-        while (System.currentTimeMillis() < end && !isVisible(HOME_TAB)) {
-            for (WebElement progress : driver.findElements(IMPORTING)) {
-                Log.info(progress.getText());
+        while (System.currentTimeMillis() < end
+                && (!onHome() || isVisible(LIVE_CARD) || isVisible(BUSY_CARD) || isVisible(IMPORTING))) {
+            try {
+                for (WebElement progress : driver.findElements(IMPORTING)) {
+                    Log.info(progress.getText());
+                }
+            } catch (org.openqa.selenium.StaleElementReferenceException e) {
+                // the progress text was replaced while reading it: read again next round
             }
             pause(4);
         }
-        if (!isVisible(HOME_TAB)) {
+        if (!onHome()) {
             throw new IllegalStateException("The recording was not imported within 2 minutes. On screen: "
                     + describeScreen());
+        }
+    }
+
+    /** Home is shown: the Home tab, or (app 1.0.8, where the tab bar is sometimes missing from the page source) the
+     * "Account and settings" button that only Home has. */
+    private boolean onHome() {
+        return isVisible(HOME_TAB) || isVisible(desc("Account and settings"));
+    }
+
+    private void waitForFirstOrNothing(int seconds, By... locators) {
+        try {
+            waitForFirstOf(seconds, locators);
+        } catch (org.openqa.selenium.TimeoutException e) {
+            // the caller checks again
         }
     }
 
@@ -233,7 +278,7 @@ public class RecordingPage extends BasePage {
     public void startDelete(String label) {
         WebElement card = waitForVisible(AppiumBy.accessibilityId(label));
         driver.executeScript("mobile: longClickGesture",
-                Map.of("elementId", ((org.openqa.selenium.remote.RemoteWebElement) card).getId(), "duration", 1200));
+                Map.of("elementId", ((org.openqa.selenium.remote.RemoteWebElement) card).getId(), "duration", 2500));
         waitForVisible(FILE_SELECTED);
         // The Delete button sometimes ignores the first tap (seen 2026-10-16): tap again if the pop-up did not open
         for (int attempt = 0; attempt < 2 && !isVisible(DELETE_DIALOG); attempt++) {
@@ -284,7 +329,7 @@ public class RecordingPage extends BasePage {
             return;
         }
         By cards = AppiumBy.xpath("//android.view.ViewGroup[contains(@content-desc,'" + namePart + "') "
-                + "and (contains(@content-desc,' sec,') or contains(@content-desc,' min,'))]");
+                + "and (contains(@content-desc,'sec') or contains(@content-desc,'min'))]");
         appears(cards, 15);
         for (int i = 0; i < 5 && isVisible(cards); i++) {
             String label = driver.findElement(cards).getAttribute("content-desc");
