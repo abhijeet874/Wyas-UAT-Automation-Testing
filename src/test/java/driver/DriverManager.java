@@ -2,7 +2,9 @@ package driver;
 
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.android.options.UiAutomator2Options;
+import utils.Adb;
 import utils.Config;
+import utils.Log;
 
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -31,7 +33,27 @@ public final class DriverManager {
         return DRIVER.get() != null;
     }
 
+    private static boolean permissionsGranted;
+
+    /**
+     * A new app build installed from scratch loses its permissions (mic, notifications, "show over other apps"),
+     * and the recording tests then stop at Android pop-ups. Granted once per run, before the first session.
+     */
+    private static synchronized void grantAppPermissions() {
+        if (permissionsGranted) {
+            return;
+        }
+        String udid = Config.get("udid");
+        String app = Config.get("appPackage");
+        Adb.run(udid, "shell", "pm", "grant", app, "android.permission.RECORD_AUDIO");
+        Adb.run(udid, "shell", "pm", "grant", app, "android.permission.POST_NOTIFICATIONS");
+        Adb.run(udid, "shell", "appops", "set", app, "SYSTEM_ALERT_WINDOW", "allow");
+        Log.info("Permissions granted to " + app + ": microphone, notifications, show over other apps");
+        permissionsGranted = true;
+    }
+
     public static void startDriver() throws MalformedURLException {
+        grantAppPermissions();
         UiAutomator2Options options = new UiAutomator2Options()
                 .setDeviceName(Config.get("deviceName"))
                 .setAppPackage(Config.get("appPackage"))

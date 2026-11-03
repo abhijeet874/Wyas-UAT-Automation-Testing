@@ -18,7 +18,9 @@ import org.testng.annotations.Test;
                 "pretty",
                 "html:target/cucumber-report.html",
                 "io.qameta.allure.cucumber7jvm.AllureCucumber7Jvm",
-                "hooks.StepTracker"
+                "hooks.StepTracker",
+                // failed scenarios (feature:line), so make release-check can run them once more
+                "rerun:target/rerun.txt"
         },
         monochrome = true
 )

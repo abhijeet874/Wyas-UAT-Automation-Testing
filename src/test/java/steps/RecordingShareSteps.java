@@ -6,7 +6,9 @@ import org.testng.Assert;
 import pages.recordingdetails.RecordingDetailsPage;
 import pages.recordingshare.RecordingSharePage;
 import pages.summary.SummaryPage;
+import utils.Config;
 
+import java.util.Arrays;
 import java.util.List;
 
 /** Steps for recording_share.feature. Only the Android share sheet is opened and closed; nothing is sent. */
@@ -47,10 +49,13 @@ public class RecordingShareSteps {
         sheet = page.shareSheetTexts();
     }
 
-    @Then("the Android share sheet offers a link starting with {string}")
-    public void sheetOffersLink(String start) {
+    /** The link's start depends on the build (shareLinkPrefixes in config: live app.oneverse.io, UAT oneverse-uat.web.app). */
+    @Then("the Android share sheet offers a Oneverse share link")
+    public void sheetOffersLink() {
         Assert.assertFalse(sheet.isEmpty(), "The Android share sheet did not open");
-        Assert.assertTrue(sheet.stream().anyMatch(t -> t.startsWith(start)), "No link starting with " + start + ": " + sheet);
+        List<String> starts = Arrays.stream(Config.get("shareLinkPrefixes").split(",")).map(String::trim).toList();
+        Assert.assertTrue(sheet.stream().anyMatch(t -> starts.stream().anyMatch(t::startsWith)),
+                "No link starting with " + starts + ": " + sheet);
         page.closeShareSheet();
     }
 

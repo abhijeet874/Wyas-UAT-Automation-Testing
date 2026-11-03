@@ -25,11 +25,14 @@ public final class Adb {
     /** Runs "adb -s <udid> <args…>" and returns its output (empty on error). */
     public static String run(String udid, String... args) {
         try {
-            String[] command = new String[args.length + 3];
+            boolean pick = udid != null && !udid.isBlank(); // no udid: adb uses the only phone plugged in
+            String[] command = new String[args.length + (pick ? 3 : 1)];
             command[0] = path();
-            command[1] = "-s";
-            command[2] = udid;
-            System.arraycopy(args, 0, command, 3, args.length);
+            if (pick) {
+                command[1] = "-s";
+                command[2] = udid;
+            }
+            System.arraycopy(args, 0, command, pick ? 3 : 1, args.length);
             Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
             StringBuilder out = new StringBuilder();
             try (BufferedReader reader = new BufferedReader(

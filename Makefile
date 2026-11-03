@@ -1,5 +1,6 @@
 # Shortcuts for running the mobile tests. Run "make help" to see them all.
 #   make regression                     run the full suite
+#   make release-check                  both regressions in one run + release verdict (can the build go live?)
 #   make login / make create-account    run one module
 #   make case NAME="Wrong password"    run scenarios whose name contains this text (see: make list-cases)
 #   make test TAGS="@smoke"             run scenarios with a tag
@@ -29,7 +30,7 @@ ifneq ($(strip $(UDID)),)
 MVN_ARGS += -Dudid=$(UDID)
 endif
 
-.PHONY: help devices appium appium-stop check-appium check-phone test regression smoke login login-flows create-account recording import-file summary folders auto-summary device signup-links home-dashboard home-filter pending-generation recording-details recording-share recording-player recording-notes recording-long import-file-rules folder-rules folder-moves device-storage device-connection summary-custom speaker-diarization ask-one-recording search-recordings search-filters ask-one-chat ask-one-history delete-account-request diarization-setting app-tour failures case list-cases \
+.PHONY: help devices appium appium-stop check-appium check-phone test regression smoke login login-flows create-account recording import-file summary folders auto-summary device signup-links home-dashboard home-filter pending-generation recording-details recording-share recording-player recording-notes recording-long import-file-rules folder-rules folder-moves device-storage device-connection summary-custom speaker-diarization ask-one-recording search-recordings search-filters ask-one-chat ask-one-history delete-account-request diarization-setting app-tour tellone-regression release-check tellone-home tellone-dictate tellone-settings tellone-languages tellone-dictionary thoughts thoughts-rethink failures case list-cases \
         allure-report allure-report-build clean
 
 help: ## Show this list
@@ -61,8 +62,11 @@ check-phone:
 
 # ---- Running tests (old results are wiped before every run) ----
 
+# Keeps the Mac awake while tests run (screen may lock, the run goes on); ends with the run. macOS only.
+KEEP_AWAKE := $(shell command -v caffeinate >/dev/null 2>&1 && echo caffeinate -dims)
+
 test: check-phone check-appium ## Run scenarios (optional: TAGS="@smoke" NAME="..." UDID=xxxx)
-	mvn clean test $(MVN_ARGS)
+	$(KEEP_AWAKE) mvn clean test $(MVN_ARGS)
 
 regression: ## Full suite: every module listed below, in one run
 	@$(MAKE) test UDID="$(UDID)" MODULES=" \
@@ -202,6 +206,86 @@ diarization-setting: ## Settings: Speaker Diarization on/off kept after relaunch
 
 app-tour: ## General: Home app tour Continue to Finish, and Skip, each on a NEW temporary account (2 scenarios)
 	@$(MAKE) test TAGS="@app-tour" UDID="$(UDID)"
+
+tellone-regression: ## TellOne + Thoughts suite (separate from regression): the 7 modules below, in one run
+	@$(MAKE) test UDID="$(UDID)" MODULES=" \
+		tellone-home \
+		tellone-dictate \
+		tellone-settings \
+		tellone-languages \
+		tellone-dictionary \
+		thoughts \
+		thoughts-rethink \
+	"
+
+release-check: ## regression + tellone-regression modules (listed below) in one run (failed tests are NOT run again), then a release verdict (READY / CHECK FIRST / NOT READY) + reports
+	@rm -f target/rerun.txt target/first-run.xml target/first-rerun.txt
+	-@$(MAKE) test UDID="$(UDID)" MODULES=" \
+		login \
+		login-flows \
+		create-account \
+		recording \
+		import-file \
+		summary \
+		folders \
+		auto-summary \
+		device \
+		signup-links \
+		home-dashboard \
+		home-filter \
+		pending-generation \
+		recording-details \
+		recording-share \
+		recording-player \
+		recording-notes \
+		recording-long \
+		import-file-rules \
+		folder-rules \
+		folder-moves \
+		device-storage \
+		device-connection \
+		summary-custom \
+		speaker-diarization \
+		ask-one-recording \
+		search-recordings \
+		search-filters \
+		ask-one-chat \
+		ask-one-history \
+		delete-account-request \
+		diarization-setting \
+		app-tour \
+		tellone-home \
+		tellone-dictate \
+		tellone-settings \
+		tellone-languages \
+		tellone-dictionary \
+		thoughts \
+		thoughts-rethink \
+	"
+	@cp target/surefire-reports/TEST-runners.TestRunner.xml target/first-run.xml 2>/dev/null || true
+	@cp target/rerun.txt target/first-rerun.txt 2>/dev/null || true
+	@python3 scripts/release_verdict.py
+
+tellone-home: ## TellOne tab: week total, day bars, empty History, filter sheet, Manage (5 scenarios)
+	@$(MAKE) test TAGS="@tellone-home" UDID="$(UDID)"
+
+tellone-dictate: ## TellOne Dictate screen: parts, Copy disabled/enabled, clipboard, style chip (4 scenarios)
+	@$(MAKE) test TAGS="@tellone-dictate" UDID="$(UDID)"
+
+tellone-settings: ## TellOne settings: from Profile, style, Auto cleanup, history switches, bubble & keyboard (7 scenarios)
+	@$(MAKE) test TAGS="@tellone-settings" UDID="$(UDID)"
+
+tellone-languages: ## TellOne languages: English+Hindi+Hinglish saved, search, Auto-detect, none not allowed (4 scenarios)
+	@$(MAKE) test TAGS="@tellone-languages" UDID="$(UDID)"
+
+tellone-dictionary: ## TellOne Personal Dictionary: add, Add disabled, heard-as, search, delete (5 scenarios)
+	@$(MAKE) test TAGS="@tellone-dictionary" UDID="$(UDID)"
+
+thoughts: ## Thoughts: tab parts, empty message, add, empty not saved, words + formatting, rename, delete, search (8 scenarios)
+	@$(MAKE) test TAGS="@thoughts" UDID="$(UDID)"
+
+thoughts-rethink: ## Thoughts Rethink (5 AI generations): Shorten it + V1 + AI title, 3 chips, own instruction (3 scenarios)
+	@$(MAKE) test TAGS="@thoughts-rethink" UDID="$(UDID)"
 
 case: ## Run scenarios whose name contains NAME, e.g. make case NAME="Wrong password"
 	@test -n "$(NAME)" || { echo 'Give a scenario name, e.g. make case NAME="Wrong password" (see: make list-cases)'; exit 1; }

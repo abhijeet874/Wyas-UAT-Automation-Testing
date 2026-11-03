@@ -18,7 +18,7 @@ Feature: Recording share - audio, link, transcript
     Given I have made a 5-second test recording
     When I open that recording
     And I share its link
-    Then the Android share sheet offers a link starting with "https://app.oneverse.io/share/"
+    Then the Android share sheet offers a Oneverse share link
 
   Scenario: Share the transcript
     Given I have imported the test audio file "clear_meeting_speech.m4a"

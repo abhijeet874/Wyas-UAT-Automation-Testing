@@ -6,6 +6,7 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import pages.BasePage;
 import utils.Adb;
+import utils.Config;
 import utils.Log;
 
 import java.nio.charset.StandardCharsets;
@@ -31,7 +32,7 @@ public class ImportFileRulesPage extends BasePage {
     private static final By RECORDING_TAB = desc("Record or import"); // floating button since app 1.0.8
     private static final By IMPORT_FILE = desc("Import File");
     private static final By PICKER_ROOTS = desc("Show roots");
-    private static final By PICKER_SEARCH = AppiumBy.xpath("//*[@content-desc='Search' and not(@package='com.fastor7.one')]"); // the picker's, not Oneverse's own Search (app 1.0.8)
+    private static final By PICKER_SEARCH = AppiumBy.xpath("//*[@content-desc='Search' and not(@package='" + Config.get("appPackage") + "')]"); // the picker's, not Oneverse's own Search (app 1.0.8)
     private static final By UPLOAD_COMPLETE = text("Upload Complete");
     private static final By UPLOAD_FAILED = descStartsWith("Upload failed");
     private static final By GOT_IT = desc("Got it");

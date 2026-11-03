@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Sharing from a recording's ⋮ menu: `Share` → `Share Audio` (Android share sheet "Sharing 1 file — <title>.mp3")
- * or `Share Link` ("Sharing link — https://app.oneverse.io/share/…"); `Share Transcript` (Files → Transcript tab)
+ * or `Share Link` ("Sharing link — https://app.oneverse.io/share/…", UAT: https://oneverse-uat.web.app/share/…); `Share Transcript` (Files → Transcript tab)
  * → `Share as PDF` / `Share as DOCX` / `Copy to Clipboard`. With no transcript, Share as PDF does nothing.
  * Tests only open the Android share sheet and close it again; nothing is sent.
  */
