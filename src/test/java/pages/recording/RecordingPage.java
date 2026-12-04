@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  * Phone-microphone recordings and the "All Recordings" list on Home.
  * Record: bottom `Recording` tab → `Start New Recording` → "New Recording" screen (timer, and three unlabeled
  * buttons under "Recording": pause, stop, notes) → stop → "Importing n%" → back on Home with the new card.
- * Delete: long-press a card → "1 file selected" → `Delete` → pop-up "Delete Recording?" → `Delete`.
+ * Delete (2.0.0): open the card → top-right ⋮ menu → `Delete Recording` → pop-up "Delete Recording?" → `Delete`.
  * Nothing here is fixed: counts are read from the screen and the new card is found by comparing before/after.
  */
 public class RecordingPage extends BasePage {
@@ -38,12 +38,12 @@ public class RecordingPage extends BasePage {
             "(//android.view.ViewGroup[starts-with(@content-desc,'Recording, ')]/android.view.ViewGroup[@clickable='true'])[2]");
     private static final By BUSY_CARD = AppiumBy.xpath(
             "//*[starts-with(@content-desc,'Stopping') or starts-with(@content-desc,'Importing,')]");
-    private static final By HOME_TAB = desc("Home");
     // Recording cards on Home: "oneverse_x, Note · 2:53 PM, 29 sec" (app 1.0.8) / "13 Oct 26  5:01 PM, 41 sec, 5:01 PM" (1.0.6)
     private static final By RECORDING_CARD = AppiumBy.androidUIAutomator(
             "new UiSelector().clickable(true).descriptionMatches(\".*, [0-9:]+.?(sec|min).*\")");
     private static final By PENDING_GENERATION_CARD = descStartsWith("Pending Generation, ");
-    private static final By FILE_SELECTED = textMatches("\\d+ files? selected");
+    private static final By BACK = desc("Back");
+    private static final By MENU_DELETE = desc("Delete Recording");
     private static final By DELETE_DIALOG = text("Delete Recording?");
     private static final By DIALOG_DELETE = AppiumBy.xpath("(//android.view.ViewGroup[@content-desc='Delete'])[last()]");
     private static final By DIALOG_CANCEL = desc("Cancel");
@@ -53,7 +53,7 @@ public class RecordingPage extends BasePage {
     /** Bottom Home tab, then pull to refresh so the list is current. */
     public void goHomeAndRefresh() {
         tap(HOME_TAB);
-        waitForVisible(PENDING_GENERATION_CARD);
+        waitForVisible(HOME_TAB);
         pullToRefresh();
     }
 
@@ -261,7 +261,7 @@ public class RecordingPage extends BasePage {
     /** Home is shown: the Home tab, or (app 1.0.8, where the tab bar is sometimes missing from the page source) the
      * "Account and settings" button that only Home has. */
     private boolean onHome() {
-        return isVisible(HOME_TAB) || isVisible(desc("Account and settings"));
+        return isVisible(HOME_TAB) || isVisible(descStartsWith("Account and settings"));
     }
 
     private void waitForFirstOrNothing(int seconds, By... locators) {
@@ -274,20 +274,40 @@ public class RecordingPage extends BasePage {
 
     // ---- Deleting ----
 
-    /** Long-press the card → Delete → the "Delete Recording?" pop-up opens. */
+    /** Open the card → ⋮ menu → Delete Recording → the "Delete Recording?" pop-up opens. */
     public void startDelete(String label) {
-        WebElement card = waitForVisible(AppiumBy.accessibilityId(label));
-        driver.executeScript("mobile: longClickGesture",
-                Map.of("elementId", ((org.openqa.selenium.remote.RemoteWebElement) card).getId(), "duration", 2500));
-        waitForVisible(FILE_SELECTED);
-        // The Delete button sometimes ignores the first tap (seen 2026-10-16): tap again if the pop-up did not open
-        for (int attempt = 0; attempt < 2 && !isVisible(DELETE_DIALOG); attempt++) {
-            tap(desc("Delete"));
-            appears(DELETE_DIALOG, 6);
+        // The "One last step" sheet can swallow the first tap on a card: tap again until the recording opens
+        WebElement menu = null;
+        for (int attempt = 1; attempt <= 3 && menu == null; attempt++) {
+            tap(AppiumBy.accessibilityId(label));
+            menu = findMenuButton(6);
         }
-        if (!appears(DELETE_DIALOG, 2)) {
+        if (menu == null) {
+            throw new IllegalStateException("The recording " + label + " did not open. On screen: " + describeScreen());
+        }
+        menu.click();
+        tap(MENU_DELETE);
+        if (!appears(DELETE_DIALOG, 8)) {
             throw new IllegalStateException("The 'Delete Recording?' pop-up did not open. On screen: " + describeScreen());
         }
+    }
+
+    /** The ⋮ button of an open recording (drawn a moment after the screen slides in), or null if it never shows. */
+    private WebElement findMenuButton(int seconds) {
+        long end = System.currentTimeMillis() + seconds * 1000L;
+        while (System.currentTimeMillis() < end) {
+            try {
+                return unlabeledTopRight();
+            } catch (IllegalStateException notThereYet) {
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    return null;
+                }
+            }
+        }
+        return null;
     }
 
     public void confirmDelete() {
@@ -299,9 +319,10 @@ public class RecordingPage extends BasePage {
     public void cancelDelete() {
         tap(DIALOG_CANCEL);
         disappears(DELETE_DIALOG, 10);
-        // leave selection mode
-        if (isVisible(FILE_SELECTED)) {
-            driver.navigate().back();
+        // back from the recording to Home
+        if (isVisible(BACK)) {
+            tap(BACK);
+            appears(HOME_TAB, 10);
         }
     }
 

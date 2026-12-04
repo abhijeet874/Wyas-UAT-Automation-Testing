@@ -21,16 +21,7 @@ import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-/**
- * Around every scenario: open the app before; on failure, collect the evidence right away (before any
- * clean-up hook moves the app elsewhere); close the app at the end.
- * <p>
- * Hook order for @After: higher number runs first.
- * 100000 collectFailureEvidence → 20000 module clean-up (log back in, delete data) → 10000 stopApp.
- */
 public class Hooks {
-
-    /** Every failure of a run is appended here; `make failures` prints it. */
     public static final Path FAILURE_FILE = Path.of("target", "failure-summary.txt");
 
     private static boolean runInfoPrinted;
@@ -40,7 +31,7 @@ public class Hooks {
     public void startApp(Scenario scenario) throws MalformedURLException {
         EVIDENCE_TAKEN.set(false);
         Log.info("Scenario: " + scenario.getName() + " — opening the app");
-        DriverManager.startDriver();
+        DriverManager.startDriver(!scenario.getSourceTagNames().contains("@keep-app-open"));
         if (!runInfoPrinted) {
             runInfoPrinted = true;
             String info = AppInfo.summary(DriverManager.getDriver());
@@ -50,7 +41,6 @@ public class Hooks {
         Log.info("App open");
     }
 
-    /** Runs first after a failed scenario, while the app still shows the screen where it failed. */
     @After(order = 100000)
     public void collectFailureEvidence(Scenario scenario) {
         if (scenario.isFailed()) {
@@ -61,7 +51,6 @@ public class Hooks {
     @After(order = 10000)
     public void stopApp(Scenario scenario) {
         try {
-            // A clean-up hook may have failed after the steps passed: report that too
             if (scenario.isFailed() && !EVIDENCE_TAKEN.get()) {
                 reportFailure(scenario);
             }
@@ -69,8 +58,6 @@ public class Hooks {
             DriverManager.quitDriver();
         }
     }
-
-    // ---- Failure report ----
 
     private void reportFailure(Scenario scenario) {
         EVIDENCE_TAKEN.set(true);
@@ -114,7 +101,6 @@ public class Hooks {
         }
     }
 
-    /** Plain-language guess at what kind of problem this is, so it goes to the right person. */
     static String likelyCause(Throwable error) {
         if (error == null) {
             return "Unknown";
@@ -153,7 +139,6 @@ public class Hooks {
         return line.length() > 400 ? line.substring(0, 400) + "…" : line;
     }
 
-    /** Shown in the Allure report's Environment section. */
     private static void writeAllureEnvironment(String info) {
         try {
             Path dir = Path.of("target", "allure-results");

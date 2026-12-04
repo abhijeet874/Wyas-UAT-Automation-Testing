@@ -22,7 +22,7 @@ import java.time.format.DateTimeFormatter;
  */
 public class ImportFilePage extends BasePage {
 
-    private static final String PHONE_FOLDER = "/sdcard/Download/";
+    private static final String PHONE_FOLDER = "/storage/emulated/0/Wyas UAT Test Data/";
 
     private static final By RECORDING_TAB = desc("Record or import"); // floating button since app 1.0.8
     private static final By IMPORT_FILE = desc("Import File");
@@ -86,11 +86,18 @@ public class ImportFilePage extends BasePage {
                     + "On screen: " + describeScreen());
         }
         tap(result);
-        if (appears(UPLOAD_COMPLETE, 60)) {
-            Log.info("Upload Complete, closing the pop-up");
-            tap(GOT_IT);
-        } else {
-            throw new IllegalStateException("No 'Upload Complete' after picking the file. On screen: "
+        // 2.0.0: the picker closes and the app returns to Home directly (no "Upload Complete" dialog).
+        // Keep the old path in case an older build still shows the dialog.
+        try {
+            By reached = waitForFirstOf(60, UPLOAD_COMPLETE, HOME_TAB);
+            if (reached == UPLOAD_COMPLETE) {
+                Log.info("Upload Complete, closing the pop-up");
+                tap(GOT_IT);
+            } else {
+                Log.info("Returned to Home after import (no Upload Complete dialog)");
+            }
+        } catch (org.openqa.selenium.TimeoutException e) {
+            throw new IllegalStateException("No 'Upload Complete' and no return to Home after picking the file. On screen: "
                     + describeScreen());
         }
     }

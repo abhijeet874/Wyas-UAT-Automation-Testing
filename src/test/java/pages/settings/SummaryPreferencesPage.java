@@ -16,7 +16,6 @@ public class SummaryPreferencesPage extends BasePage {
     private static final By SUMMARY_PREFERENCES = desc("Summary Preferences");
     private static final By AUTO_GENERATE_LABEL = text("Auto Generate Summary");
     private static final By SWITCH = className("android.widget.Switch");
-    private static final By HOME_TAB = desc("Home");
 
     /** From Home: avatar → My Profile → Preferences → Summary Preferences. */
     public SummaryPreferencesPage open() {

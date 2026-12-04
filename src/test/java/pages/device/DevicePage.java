@@ -32,7 +32,6 @@ public class DevicePage extends BasePage {
     // the pop-up's own box: since app 1.0.8 Home's "Search recordings" box is also on screen behind it
     private static final By NAME_FIELD = AppiumBy.xpath("(//android.widget.EditText)[last()]");
     private static final By SAVE = desc("Save");
-    private static final By HOME_TAB = desc("Home");
 
     /** Name and serial of a connected device. */
     public record Device(String name, String serial) { }

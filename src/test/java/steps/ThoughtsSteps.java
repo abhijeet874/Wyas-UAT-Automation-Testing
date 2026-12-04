@@ -24,6 +24,8 @@ public class ThoughtsSteps {
     private final ThoughtsPage page = new ThoughtsPage();
     private final String tag = "ATh" + LocalTime.now().format(DateTimeFormatter.ofPattern("HHmmss"));
     private String renamedTo;
+    private String dictatedKey;
+    private boolean madeThought;
     private int countBefore;
 
     @Given("the Thoughts tab is open")
@@ -50,8 +52,37 @@ public class ThoughtsSteps {
     @When("I add a test thought")
     public void addThought() {
         page.openNew();
+        madeThought = true;
         page.type(tag + " " + SEVEN_WORDS);
         page.backToList();
+    }
+
+    @When("I add a thought by dictating {string}")
+    public void addDictatedThought(String sentence) {
+        page.openNew();
+        madeThought = true;
+        String text = page.dictate(sentence);
+        String firstPart = text.split("\"")[0].trim();
+        dictatedKey = firstPart.length() > 30 ? firstPart.substring(0, 30) : firstPart;
+    }
+
+    @Then("the dictated thought text mentions {string}")
+    public void dictatedMentions(String words) {
+        String text = page.thoughtText();
+        String lower = text.toLowerCase();
+        for (String word : words.split(",")) {
+            Assert.assertTrue(lower.contains(word.trim().toLowerCase()),
+                    "The dictated thought does not mention '" + word.trim() + "': " + text);
+        }
+        Assert.assertTrue(page.wordCount() > 0, "The word count still says 0 words after dictating");
+    }
+
+    @Then("the dictated thought is listed with its text and the item count goes up by 1")
+    public void dictatedListed() {
+        page.backToList();
+        Assert.assertTrue(page.lists(dictatedKey),
+                "The dictated thought '" + dictatedKey + "' is not listed. On screen: " + page.describeScreen());
+        Assert.assertEquals(page.count(), countBefore + 1, "Thoughts item count");
     }
 
     @Then("the thought is listed and the item count goes up by 1")
@@ -78,6 +109,7 @@ public class ThoughtsSteps {
     @When("I type a test thought of 8 words")
     public void typeEight() {
         page.openNew();
+        madeThought = true;
         page.type(tag + " " + SEVEN_WORDS);
     }
 
@@ -156,26 +188,34 @@ public class ThoughtsSteps {
         page.search("");
     }
 
-    /** Deletes the thoughts this scenario made (by tag; a renamed one carries the tag too). */
+    /** Deletes the thoughts this scenario made (by tag, or by the start of the dictated text). */
     @After(value = "@thoughts", order = 30000)
     public void cleanUp() {
-        if (!DriverManager.isStarted()) {
+        if (!DriverManager.isStarted() || !madeThought) {
             return;
         }
+        java.util.List<String> keys = new java.util.ArrayList<>();
+        keys.add(tag);
+        if (dictatedKey != null && dictatedKey.length() >= 6) {
+            keys.add(dictatedKey);
+        }
         try {
+            // a thought deleted right after editing came back once: a leftover gets one more try after a relaunch
             for (int round = 0; round < 2; round++) {
-                page.relaunchApp(); // a thought deleted right after editing came back once: check after a relaunch
+                page.relaunchApp();
                 page.open();
-                if (!page.lists(tag)) {
+                boolean leftover = false;
+                for (String key : keys) {
+                    page.deleteAllContaining(key);
+                    leftover |= page.isListedNow(key);
+                }
+                if (!leftover) {
                     return;
                 }
-                page.deleteAllContaining(tag);
             }
-            if (page.lists(tag)) {
-                Log.info("WARNING: the test thought '" + tag + "' is still there after two deletes");
-            }
+            Log.info("WARNING: the test thoughts " + keys + " are still there after two deletes");
         } catch (RuntimeException e) {
-            Log.info("WARNING: could not delete the test thoughts '" + tag + "': " + e.getMessage());
+            Log.info("WARNING: could not delete the test thoughts " + keys + ": " + e.getMessage());
         }
     }
 }

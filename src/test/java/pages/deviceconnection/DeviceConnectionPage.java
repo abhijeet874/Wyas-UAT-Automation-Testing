@@ -19,7 +19,6 @@ import utils.Log;
  */
 public class DeviceConnectionPage extends BasePage {
 
-    private static final By HOME_TAB = desc("Home");
     private static final By CONNECTED_CARD = AppiumBy.xpath(
             "//android.view.ViewGroup[contains(@content-desc,'Connected via Bluetooth') or contains(@content-desc,', Connected,')]");
     // ("<name>, <serial>, Connected, <battery>%, ● Active" since app 1.0.8; "…, Connected via Bluetooth, …" before)

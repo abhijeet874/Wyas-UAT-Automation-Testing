@@ -1,0 +1,13 @@
+{
+    "name": "mobile-automation-appium",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Local Appium 2 server and UiAutomator2 driver for the mobile automation suite",
+    "scripts": {
+        "appium": "appium"
+    },
+    "devDependencies": {
+        "appium": "2.19.0",
+        "appium-uiautomator2-driver": "3.10.0"
+    }
+}

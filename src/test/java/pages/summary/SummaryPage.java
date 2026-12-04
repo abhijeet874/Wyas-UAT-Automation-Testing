@@ -38,12 +38,18 @@ public class SummaryPage extends BasePage {
 
     /** Opens a recording from Home by the start of its card label. */
     public SummaryPage openRecording(String labelStart) {
-        tap(AppiumBy.xpath("//android.view.ViewGroup[starts-with(@content-desc,'" + labelStart + "')]"));
-        if (!appears(desc("Add New"), 15)) {
-            throw new IllegalStateException("The recording " + labelStart + " did not open. On screen: "
-                    + describeScreen());
+        By cardLocator = AppiumBy.androidUIAutomator(
+                "new UiSelector().clickable(true).descriptionStartsWith(\"" + labelStart + "\")");
+        // The "One last step" sheet can slide in just after tap() checked for it and swallows the first tap
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            tap(cardLocator);
+            if (appears(ADD_NEW, attempt == 3 ? 15 : 5)) {
+                return this;
+            }
+            Log.info("The recording " + labelStart + " did not open (attempt " + attempt + "), trying again");
         }
-        return this;
+        throw new IllegalStateException("The recording " + labelStart + " did not open. On screen: "
+                + describeScreen());
     }
 
     /** The recording's title at the top (the file name before the first summary, an AI title after). */
@@ -75,12 +81,21 @@ public class SummaryPage extends BasePage {
 
     /** All visible text of the open summary tab, joined (for keyword checks). */
     public String visibleText() {
-        StringBuilder all = new StringBuilder();
-        for (WebElement e : driver.findElements(AppiumBy.xpath(
-                "//android.widget.TextView[@package='" + Config.get("appPackage") + "']"))) {
-            all.append(e.getText()).append('\n');
+        for (int attempt = 1; ; attempt++) {
+            try {
+                StringBuilder all = new StringBuilder();
+                for (WebElement e : driver.findElements(AppiumBy.xpath(
+                        "//android.widget.TextView[@package='" + Config.get("appPackage") + "']"))) {
+                    all.append(e.getText()).append('\n');
+                }
+                return all.toString();
+            } catch (org.openqa.selenium.StaleElementReferenceException e) {
+                if (attempt == 3) {
+                    throw e;
+                }
+                pause(1000);
+            }
         }
-        return all.toString();
     }
 
     public String couldNotGenerateReasons() {

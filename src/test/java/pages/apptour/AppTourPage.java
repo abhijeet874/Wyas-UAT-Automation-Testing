@@ -20,7 +20,6 @@ public class AppTourPage extends BasePage {
     private static final By SKIP = desc("Skip →");
     private static final By CONTINUE = desc("Continue →");
     private static final By FINISH = desc("Finish →");
-    private static final By HOME_TAB = desc("Home");
     private static final int MAX_STEPS = 30;
 
     public boolean isTourCardShown(int seconds) {

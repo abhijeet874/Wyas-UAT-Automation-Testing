@@ -30,7 +30,7 @@ ifneq ($(strip $(UDID)),)
 MVN_ARGS += -Dudid=$(UDID)
 endif
 
-.PHONY: help devices appium appium-stop check-appium check-phone test regression smoke login login-flows create-account recording import-file summary folders auto-summary device signup-links home-dashboard home-filter pending-generation recording-details recording-share recording-player recording-notes recording-long import-file-rules folder-rules folder-moves device-storage device-connection summary-custom speaker-diarization ask-one-recording search-recordings search-filters ask-one-chat ask-one-history delete-account-request diarization-setting app-tour tellone-regression release-check tellone-home tellone-dictate tellone-settings tellone-languages tellone-dictionary thoughts thoughts-rethink failures case list-cases \
+.PHONY: help devices appium appium-stop check-appium check-phone test regression smoke login login-flows create-account recording import-file summary folders auto-summary device signup-links home-dashboard home-filter pending-generation recording-details recording-share recording-player recording-notes recording-long import-file-rules folder-rules folder-moves device-storage device-connection summary-custom speaker-diarization ask-one-recording search-recordings search-filters ask-one-chat ask-one-history delete-account-request diarization-setting app-tour tellone-regression release-check words-dictate tellone-settings tellone-languages tellone-dictionary thoughts thoughts-rethink failures case list-cases \
         allure-report allure-report-build clean
 
 help: ## Show this list
@@ -123,7 +123,7 @@ recording: ## Recording module: record with the phone mic, pause/resume, delete,
 import-file: ## Import File module: copy a test audio file to the phone and import it (1 scenario)
 	@$(MAKE) test TAGS="@import-file" UDID="$(UDID)"
 
-summary: ## Summary module: Auto summary, transcript, Add New custom summary, no summary for noise (2 scenarios, uses AI tokens)
+summary: ## Summary module: Auto summary, transcript, Add New custom summary, no summary for noise, team meeting and standup recordings (4 scenarios, 5 AI generations)
 	@$(MAKE) test TAGS="@summary" UDID="$(UDID)"
 
 folders: ## Folders module: create, cancel, rename, move a recording in, delete folder with/without its recordings (5 scenarios)
@@ -207,15 +207,14 @@ diarization-setting: ## Settings: Speaker Diarization on/off kept after relaunch
 app-tour: ## General: Home app tour Continue to Finish, and Skip, each on a NEW temporary account (2 scenarios)
 	@$(MAKE) test TAGS="@app-tour" UDID="$(UDID)"
 
-tellone-regression: ## TellOne + Thoughts suite (separate from regression): the 7 modules below, in one run
+tellone-regression: ## TellOne + Thoughts + Words suite (separate from regression): the 6 modules below, in one run
 	@$(MAKE) test UDID="$(UDID)" MODULES=" \
-		tellone-home \
-		tellone-dictate \
 		tellone-settings \
 		tellone-languages \
 		tellone-dictionary \
 		thoughts \
 		thoughts-rethink \
+		words-dictate \
 	"
 
 release-check: ## regression + tellone-regression modules (listed below) in one run (failed tests are NOT run again), then a release verdict (READY / CHECK FIRST / NOT READY) + reports
@@ -254,23 +253,19 @@ release-check: ## regression + tellone-regression modules (listed below) in one 
 		delete-account-request \
 		diarization-setting \
 		app-tour \
-		tellone-home \
-		tellone-dictate \
 		tellone-settings \
 		tellone-languages \
 		tellone-dictionary \
 		thoughts \
 		thoughts-rethink \
+		words-dictate \
 	"
 	@cp target/surefire-reports/TEST-runners.TestRunner.xml target/first-run.xml 2>/dev/null || true
 	@cp target/rerun.txt target/first-rerun.txt 2>/dev/null || true
 	@python3 scripts/release_verdict.py
 
-tellone-home: ## TellOne tab: week total, day bars, empty History, filter sheet, Manage (5 scenarios)
-	@$(MAKE) test TAGS="@tellone-home" UDID="$(UDID)"
-
-tellone-dictate: ## TellOne Dictate screen: parts, Copy disabled/enabled, clipboard, style chip (4 scenarios)
-	@$(MAKE) test TAGS="@tellone-dictate" UDID="$(UDID)"
+words-dictate: ## Words tab: + → mic → the PC speaks 3 phrases → the text box holds exactly what was said; its History entry is deleted (1 scenario, phone must be near the PC speakers)
+	@$(MAKE) test TAGS="@words-dictate" UDID="$(UDID)"
 
 tellone-settings: ## TellOne settings: from Profile, style, Auto cleanup, history switches, bubble & keyboard (7 scenarios)
 	@$(MAKE) test TAGS="@tellone-settings" UDID="$(UDID)"
@@ -281,7 +276,7 @@ tellone-languages: ## TellOne languages: English+Hindi+Hinglish saved, search, A
 tellone-dictionary: ## TellOne Personal Dictionary: add, Add disabled, heard-as, search, delete (5 scenarios)
 	@$(MAKE) test TAGS="@tellone-dictionary" UDID="$(UDID)"
 
-thoughts: ## Thoughts: tab parts, empty message, add, empty not saved, words + formatting, rename, delete, search (8 scenarios)
+thoughts: ## Thoughts: tab parts, empty message, add, dictate by speech, empty not saved, words + formatting, rename, delete, search (9 scenarios)
 	@$(MAKE) test TAGS="@thoughts" UDID="$(UDID)"
 
 thoughts-rethink: ## Thoughts Rethink (5 AI generations): Shorten it + V1 + AI title, 3 chips, own instruction (3 scenarios)

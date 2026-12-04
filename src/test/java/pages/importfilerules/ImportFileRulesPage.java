@@ -117,7 +117,7 @@ public class ImportFileRulesPage extends BasePage {
     /** Leaves the picker without picking anything (Back until the app is in front again). */
     public void closePicker() {
         returnToApp();
-        appears(desc("Home"), 15);
+        appears(HOME_TAB, 15);
     }
 
     public boolean isPickerStillOpen() {

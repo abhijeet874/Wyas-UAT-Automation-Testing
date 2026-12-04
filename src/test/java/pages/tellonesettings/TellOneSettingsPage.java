@@ -5,7 +5,7 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import pages.BasePage;
 import pages.login.LoginPage;
-import pages.tellonehome.TellOneHomePage;
+import pages.wordshome.WordsHomePage;
 import utils.Config;
 import utils.Log;
 
@@ -28,8 +28,8 @@ public class TellOneSettingsPage extends BasePage {
     private static final By BUBBLE_TITLE = desc("Bubble & keyboard");
 
     public TellOneSettingsPage openWithManage() {
-        new TellOneHomePage().open();
-        new TellOneHomePage().openSettingsWithManage();
+        new WordsHomePage().open();
+        new WordsHomePage().openSettingsWithManage();
         return this;
     }
 

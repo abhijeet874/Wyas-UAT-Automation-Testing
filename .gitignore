@@ -1,8 +1,22 @@
+# Build output and test reports
 target/
+.allure/
+
+# Dependencies (npm install brings Appium back)
+node_modules/
+
+# Logs (Appium writes appium.log and appium-error.log here)
+*.log
+
+# Secret: the test account login
+src/test/resources/credentials.properties
+
+# Editor, OS and tool leftovers
 .vscode/
 .idea/
 *.iml
+.claude/
 .DS_Store
-.allure/
-src/test/resources/credentials.properties
-appium.log
+Thumbs.db
+desktop.ini
+~$*

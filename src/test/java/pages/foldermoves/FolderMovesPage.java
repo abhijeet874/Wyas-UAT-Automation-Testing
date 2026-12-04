@@ -28,7 +28,6 @@ import java.util.Map;
  */
 public class FolderMovesPage extends BasePage {
 
-    private static final By HOME_TAB = desc("Home");
     private static final By FOLDER_TAB = AppiumBy.xpath("//android.view.View[@content-desc='Folders']"); // bottom tab (a Search chip is also "Folders")
     private static final By NEW = AppiumBy.xpath("//*[@content-desc='New folder' or @content-desc='New']"); // floating "New folder" since app 1.0.8
     private static final By MOVE_OR_DROP = desc("Move"); // "Move or Drop File" before app 1.0.8

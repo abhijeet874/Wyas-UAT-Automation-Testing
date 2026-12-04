@@ -24,7 +24,6 @@ public class SpeakerDiarizationPage extends BasePage {
     private static final By TRANSCRIPTION_PREFERENCES = desc("Transcription Preferences");
     private static final By DIARIZATION_LABEL = text("Speaker Diarization");
     private static final By SWITCH = className("android.widget.Switch");
-    private static final By HOME_TAB = desc("Home");
     private static final By FILES_TAB = AppiumBy.xpath("(//android.view.ViewGroup[@content-desc='Files'])[last()]");
     private static final By TRANSCRIPT_TAB = desc("Transcript");
     private static final By SPEAKER_TURNS = AppiumBy.androidUIAutomator(

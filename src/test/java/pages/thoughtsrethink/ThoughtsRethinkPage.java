@@ -165,7 +165,7 @@ public class ThoughtsRethinkPage extends ThoughtsPage {
             }
             Log.info("Clean-up: deleting the Rethink test thought '" + title + "' (" + tag + ")");
             deleteOpenThought(true);
-            appears(desc("Add Thought"), 10);
+            appears(desc("Add thought"), 10);
         }
     }
 

@@ -9,36 +9,25 @@ import utils.Log;
 
 import java.util.List;
 
-/**
- * Sign-up flow: email login form → "Create an Account" → form (Full Name, Email, Password, Confirm Password,
- * "I Agree" tick, Sign Up) → "OTP Verification" (6 one-digit boxes, Continue)
- * → onboarding → Home. App 1.0.8: the new onboarding (LoginPage.finishOnboarding: role, Device & Recording, every
- * setup step skipped, no device pairing); older builds: 4 questions (Skip / Continue / Done) → "Turn on the Device".
- */
 public class CreateAccountPage extends BasePage {
 
-    // Form
     private static final By CREATE_AN_ACCOUNT_LINK = desc("Create an Account");
     private static final By FULL_NAME_LABEL = text("Full Name");
     private static final By SIGN_UP = desc("Sign Up");
-    // The tick box has no label; it is the tappable item just before "I Agree to the"
     private static final By AGREE_TICK = AppiumBy.xpath(
             "//android.widget.TextView[@text='I Agree to the']/preceding-sibling::android.view.ViewGroup[1]");
     private static final By FORM_ERROR = AppiumBy.androidUIAutomator(
             "new UiSelector().textMatches(\"(?i).*(do not match|must be at least|already exists|invalid|went wrong).*\")");
 
-    // OTP screen
     private static final By OTP_TITLE = AppiumBy.xpath("//*[@text='OTP Verification' or @content-desc='Verify your email' or @text='Verify your email' or @content-desc='Check your inbox' or @text='Check your inbox'] "
-            + "| //android.view.ViewGroup[starts-with(@content-desc,'Verify') and contains(@content-desc,'OTP')]"); // "Verify your email" (sign-up) / "Check your inbox" (password reset) since app 1.0.8
+            + "| //android.view.ViewGroup[starts-with(@content-desc,'Verify') and contains(@content-desc,'OTP')]");
     private static final By CONTINUE = desc("Continue");
 
-    // Onboarding
     private static final By STEP_COUNTER = textMatches("[1-4] / 4");
     private static final By DONE = desc("Done");
     private static final By TURN_ON_DEVICE = text("Turn on the Device");
     private static final By SKIP = desc("Skip");
 
-    /** From any screen (logs out if needed), opens the empty Create an Account form. */
     public CreateAccountPage open() {
         new LoginPage().openEmailLoginForm();
         Log.info("Opening Create an Account");
@@ -51,9 +40,6 @@ public class CreateAccountPage extends BasePage {
         return appears(FULL_NAME_LABEL, 10) && isVisible(SIGN_UP);
     }
 
-    // ---- Form ----
-
-    /** Fields in screen order: 0 Full Name, 1 Email, 2 Password, 3 Confirm Password. */
     private WebElement field(int index) {
         waitForVisible(className("android.widget.EditText"));
         List<WebElement> fields = driver.findElements(className("android.widget.EditText"));
@@ -76,7 +62,6 @@ public class CreateAccountPage extends BasePage {
         return this;
     }
 
-    /** Ticks "I Agree…" and checks the box really got ticked (a tap is sometimes lost on a slow phone). */
     public CreateAccountPage tickAgree() {
         setTickBox(AGREE_TICK, true, "I Agree to the Terms and Conditions & Privacy Policy");
         return this;
@@ -94,13 +79,10 @@ public class CreateAccountPage extends BasePage {
         return waitForVisible(FORM_ERROR, 15).getText();
     }
 
-    // ---- OTP ----
-
     public boolean isOtpScreenShown() {
         return appears(OTP_TITLE, 20);
     }
 
-    /** Each of the 6 boxes takes one digit, so the code is typed box by box. */
     public void enterOtp(String code) {
         waitForVisible(OTP_TITLE);
         Log.info("Typing the OTP into the 6 boxes");
@@ -110,8 +92,6 @@ public class CreateAccountPage extends BasePage {
         }
         tap(CONTINUE);
     }
-
-    // ---- Onboarding ----
 
     private static final By NEW_ONBOARDING = AppiumBy.xpath("//*[@content-desc='Skip intro' or @content-desc='Skip this step' "
             + "or @text='Meet Oneverse.' or @text='What do you mainly do?']");
@@ -125,7 +105,6 @@ public class CreateAccountPage extends BasePage {
         }
     }
 
-    /** Answers the 4 questions with the given choices (one per step) and skips the device setup. */
     public void completeOnboarding(List<String> answers) {
         if (isVisible(NEW_ONBOARDING)) {
             new pages.login.LoginPage().finishOnboarding();
@@ -140,7 +119,6 @@ public class CreateAccountPage extends BasePage {
         skipDeviceSetup();
     }
 
-    /** "Turn on the Device" asks to pair the hardware; skipped while no device is used. */
     public void skipDeviceSetup() {
         waitForVisible(TURN_ON_DEVICE, 20);
         Log.info("Skipping device setup");

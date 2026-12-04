@@ -34,7 +34,6 @@ public class ImportFileSteps {
         ScenarioData data = ScenarioData.get();
         RecordingPage home = new RecordingPage();
         Set<String> before = home.recordingLabels();
-        data.pendingGenerationBefore = home.pendingGenerationCount();
 
         data.importedName = ImportFilePage.pushTestAudio(resourceFile);
         data.filesOnPhone.add(data.importedName);

@@ -11,12 +11,18 @@ public final class Adb {
     private Adb() {
     }
 
-    /** adb from ANDROID_HOME, the default macOS SDK folder, or the PATH. */
+    /** adb from ANDROID_HOME, the default macOS SDK folder, or the PATH; on Windows the file is adb.exe. */
     public static String path() {
         for (String home : new String[]{System.getenv("ANDROID_HOME"), System.getenv("ANDROID_SDK_ROOT"),
                 System.getProperty("user.home") + "/Library/Android/sdk"}) {
-            if (home != null && new File(home, "platform-tools/adb").canExecute()) {
-                return home + "/platform-tools/adb";
+            if (home == null) {
+                continue;
+            }
+            for (String name : new String[]{"adb", "adb.exe"}) {
+                File adb = new File(home, "platform-tools/" + name);
+                if (adb.canExecute()) {
+                    return adb.getPath();
+                }
             }
         }
         return "adb";

@@ -5,13 +5,15 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import pages.BasePage;
 import utils.Log;
+import utils.Speech;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Bottom `Thoughts` tab (app 1.0.8, explored 2026-10-28): "N items", EditText "Search thoughts", empty message
- * "No thoughts yet. Capture one and Rethink it any way you like.", floating `Add Thought`; cards are Buttons
+ * Bottom `Thoughts` tab (app 1.0.8, explored 2026-10-28; re-checked on 2.0.0 2026-12-04, where the button is
+ * `Add thought`): "N items", EditText "Search thoughts", empty message
+ * "No thoughts yet. Capture one and Rethink it any way you like.", floating `Add thought`; cards are Buttons
  * labelled with the title, showing a preview of the text and "Thought · 10:29 am". No match: "No thoughts match your
  * search.". Editor: `Back`, title ("Untitled thought" until renamed or retitled by Rethink), `Rename thought`
  * (sheet: EditText "Thought title", `Save`, `Delete thought` → "Delete this thought and all its versions?"
@@ -22,7 +24,7 @@ import java.util.regex.Pattern;
 public class ThoughtsPage extends BasePage {
 
     private static final By TAB = AppiumBy.xpath("//android.view.View[@content-desc='Thoughts']");
-    private static final By ADD = desc("Add Thought");
+    private static final By ADD = desc("Add thought");
     private static final By COUNT = AppiumBy.androidUIAutomator("new UiSelector().textMatches(\"^\\d+ items?$\")");
     private static final By SEARCH = AppiumBy.xpath("//android.widget.EditText[@content-desc='Search thoughts']");
     private static final By EMPTY = textStartsWith("No thoughts yet");
@@ -30,6 +32,9 @@ public class ThoughtsPage extends BasePage {
     protected static final By EDITOR_TEXT = AppiumBy.xpath("//*[@content-desc='Thought text']");
     private static final By WORDS = AppiumBy.androidUIAutomator("new UiSelector().textMatches(\"^\\d+ words?$\")");
     private static final By RENAME = desc("Rename thought");
+    private static final By DICTATE = desc("Dictate into thought");
+    private static final By LISTENING = textStartsWith("Listening");
+    private static final String PLACEHOLDER = "Type or dictate your thought";
 
     public void open() {
         for (int attempt = 0; attempt < 3 && !isVisible(ADD); attempt++) {
@@ -68,6 +73,49 @@ public class ThoughtsPage extends BasePage {
         pause(1500);
     }
 
+    /** Mic → the PC speaks the sentence to the phone's microphone → mic again; returns the transcript. */
+    public String dictate(String sentence) {
+        org.openqa.selenium.Rectangle mic = waitForVisible(DICTATE).getRect();
+        tap(DICTATE);
+        if (!appears(LISTENING, 10)) {
+            throw new IllegalStateException("Dictation did not start listening. On screen: " + describeScreen());
+        }
+        pause(1500);
+        Speech.say(sentence);
+        pause(1000);
+        // while it listens the mic button is missing from the accessibility tree: tap where it was
+        driver.executeScript("mobile: clickGesture",
+                java.util.Map.of("x", mic.x + mic.width / 2, "y", mic.y + mic.height / 2));
+        long end = System.currentTimeMillis() + 40_000;
+        while (System.currentTimeMillis() < end) {
+            String text = thoughtText();
+            if (!text.isEmpty()) {
+                Log.info("Dictated thought text: " + text);
+                return text;
+            }
+            pause(1000);
+        }
+        throw new IllegalStateException("Nothing was transcribed after speaking. Is the PC volume up and the phone "
+                + "near the PC speakers? On screen: " + describeScreen());
+    }
+
+    /** The text of the open thought version, or "" while it only shows the placeholder. */
+    public String thoughtText() {
+        try {
+            WebElement box = waitForVisible(EDITOR_TEXT);
+            StringBuilder all = new StringBuilder(box.getText() == null ? "" : box.getText());
+            if (all.toString().isBlank()) {
+                for (WebElement part : box.findElements(By.className("android.widget.TextView"))) {
+                    all.append(part.getText()).append(' ');
+                }
+            }
+            String text = all.toString().trim();
+            return text.startsWith(PLACEHOLDER) ? "" : text;
+        } catch (org.openqa.selenium.StaleElementReferenceException settling) {
+            return "";
+        }
+    }
+
     public int wordCount() {
         Matcher m = Pattern.compile("(\\d+)").matcher(textOf(WORDS));
         return m.find() ? Integer.parseInt(m.group(1)) : -1;
@@ -96,6 +144,10 @@ public class ThoughtsPage extends BasePage {
 
     public boolean lists(String part) {
         return appears(card(part), 8);
+    }
+
+    public boolean isListedNow(String part) {
+        return isVisible(card(part));
     }
 
     public boolean isListedExactly(String title) {
