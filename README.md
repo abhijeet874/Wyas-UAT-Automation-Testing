@@ -1,4 +1,4 @@
-# WYAS Mobile Test Automation
+# WYAS Mobile Test Automation Testing2
 
 Automated UI tests for the WYAS Android app (UAT build `com.fastor7.one.uat`). Appium + Java + Cucumber + TestNG, run
 against a real phone over USB.
