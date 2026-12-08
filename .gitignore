@@ -20,3 +20,6 @@ src/test/resources/credentials.properties
 Thumbs.db
 desktop.ini
 ~$*
+
+# Shareable Allure report copies
+reports/
