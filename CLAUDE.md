@@ -1,6 +1,6 @@
 # mobile-automation
 
-Appium + TestNG (Java 17, Maven) UI automation for our mobile app.
+Appium + TestNG (Java 25, Maven) UI automation for our mobile app.
 
 ## The app under test
 - Records audio and generates a transcript.
@@ -21,7 +21,7 @@ Appium + TestNG (Java 17, Maven) UI automation for our mobile app.
 
 ## Machine setup (Mac)
 - Appium 2.19.0 with the `uiautomator2` (4.2.9) and `xcuitest` (9.2.4) drivers installed.
-- Android SDK and adb at `~/Library/Android/sdk/platform-tools/adb`; Java on the machine is OpenJDK 25 (the project compiles for Java 17); Maven via Homebrew.
+- Android SDK and adb at `~/Library/Android/sdk/platform-tools/adb`; Java on the machine is OpenJDK 25 (the project compiles for Java 25); Maven via Homebrew.
 - Start the server with `appium` before running `mvn test`.
 - The xcuitest (iOS) driver install is broken (missing build/index.js); reinstall it only if iOS testing is needed.
 

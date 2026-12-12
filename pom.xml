@@ -10,8 +10,8 @@
     <version>1.0-SNAPSHOT</version>
 
     <properties>
-        <!-- Compile the code as Java 17 -->
-        <maven.compiler.release>17</maven.compiler.release>
+        <!-- Compile the code as Java 25 -->
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <cucumber.version>7.34.9</cucumber.version>
         <allure.version>3.0.0</allure.version>

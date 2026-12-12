@@ -63,7 +63,7 @@ Not covered: day bars, Filter, Manage, Copy, the style chip and the clean-up swi
 ## Running the tests
 
 ### One-time setup
-- A PC with JDK 17+, Maven 3.9, Node.js, and the Android platform-tools (`adb`). Windows is needed for the two
+- A PC with JDK 25, Maven 3.9, Node.js, and the Android platform-tools (`adb`). Windows is needed for the two
   dictation scenarios (they use Windows speech); the `make` shortcuts below are for Mac / Linux.
 - `npm.cmd install` in this folder (installs Appium).
 - Phone plugged in over USB, unlocked, USB debugging allowed. Check with `adb devices`.
